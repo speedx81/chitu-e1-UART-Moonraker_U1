@@ -422,11 +422,11 @@ Die hochgeladene *chitu_ui.js* ist noch ungetested, ich habe sie noch kurz durch
 
 ## Netzwerk Sicherheit
   
-Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben - das sollte sich jeder mal selbst überlegen. Ich habe dem ESP32 eine feste IP via Fritz.box vergeben u. den Internetzugriff gesperrt. Wie bereits geschrieben kann der ESP32 mit einem Webpasswort geschützt werden. Solange er das nicht ist können die Befehle auch in die Adressezeile eingetragen werden. Das sind keine echten Webhooks. Die kann man sicherlich auch per Builder nachrüsten, aber auch die "unechten Webhooks" könnte man ggf. für andere Drucker als den U1 per Startscript nutzen.   
+Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben - das sollte sich jeder mal selbst überlegen. Ich habe dem ESP32 eine feste IP via Fritz.box vergeben u. den Internetzugriff gesperrt. Wie bereits geschrieben kann der ESP32 mit einem Webpasswort geschützt werden. Solange er das nicht ist können die Befehle auch in die Adressezeile eingetragen werden. Das sind keine echten Webhooks. Die kann man sicherlich auch per Builder nachrüsten, aber auch die ["unechten Webhooks"](Browser.odt) könnte man ggf. für andere Drucker als den U1 per Startscript nutzen.   
 
 
 # ToDo
-## Englisch Version testen
+## Englische Version testen
 
 ## Projektdokumentation
 Die automatische Projektdokumentation "Chitu_E1_Projektdokumentation.odt" hier einpflegen
