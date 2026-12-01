@@ -292,4 +292,30 @@ Eigentlich wird der FTDI nicht benötigt - sweidinger hatte diesen als weiteren 
 
 
 ## Verkabeln u. Platinenbelegung  
+  
+Sicherheitshalber Mainboard Version prüfen:  
+![Mainboard Version](images/chitu_Mainboard_front_version.png)
+  
+Auf der Rückseite lässt sich die Pinbelegung der Schnittstelle identifizieren:    
+![Mainboard UART identifizieren](images/chitu_Mainboard_back.png)
 
+Nein, die SCRN Schnittstelle ist die falsche! Ich habe die lange Stiftleiste benutzt:
+![Mainboard SCRN ist Falsch](images/chitu_Mainboard_scrn.png)  
+
+An die lange Stiftleiste habe ich den FTDI u. den Raspberry Pi parallel angeschlossen gehabt. Nicht verwirren lassen, die gelbe Leitung habe ich benutzten müssen um den Bootloader zu reparieren, das sollte mit der hier veröffentlichten Version nicht nötig sein. Also die gelbe Leitung sollte weder auf RST, noch auf BOOT0 zum Einsatz kommen müssen.:
+![Mainboard Wiring](images/wire_chitu.png)
+  
+Hier der Anschluß der Gegenseite, also am Raspberry Pi:
+![Raspberry Wiring](images/wire_raspberry.png)  
+
+Optional: Der FTDI als TerminalAdapter wird wie folgt angeschlossen:  
+![FTDI Wiring](images/ftdi.png)  
+
+Später komme ich zum ESP32 der das chitu Mainboard steuert, da ich hier schon über die Verdrahtung schreibe und das meiner Meinung hier gut hinpasst kome ich gleich zur Belegung des ESP32:  
+![ESP32-S3 SuperMini Wiring](images/Solder_Supermini.png)  
+  
+Die Gegenseite habe ich an dem EXT Anschluß hergestellt, der die parallele UART-Verbindung zur Stiftleiste ist:
+![Mainboard EXT](images/chitu_Mainboard_ext.png)  
+
+Hier mit gestecken JST Stecker. 
+![Mainboard EXT JAST](images/JST_Supermini.png)  
