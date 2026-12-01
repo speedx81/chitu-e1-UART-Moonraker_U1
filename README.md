@@ -350,23 +350,23 @@ ESP32-S3 Supermini:
 | 5V | 4 | rote Leitung | 5V |
 
 ## Mod-Firmware flashen
-Nach den Anschlußarbeiten muss sich die Mod-Firmware natürlich auf dem Raspberry befinden - per SSH wird der Flashvorgang gestartet, [user] Verzeichnis im Befehl anpassen! *(Hier wird bewusst der Bootloader unangetastet, die Mod-Firmware ist also nur ein Teil der Firmware, ein umbenennen in update.GZH u. per USB klappt nicht!)*:
+Nach den Anschlußarbeiten muss sich die Mod-Firmware natürlich auf dem Raspberry befinden - per SSH wird der Flashvorgang gestartet, [user] Verzeichnis im Befehl anpassen! *Hier wird bewusst der Bootloader unangetastet, die Mod-Firmware ist also nur ein Teil der Firmware, ein umbenennen in update.GZH u. per USB klappt nicht!*:
   
-`sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset halt" -c "flash write_image erase /home/[user]/chitu/E1_v12_GUI_SOFT_UPDATE_NO_DELETE_TEST.bin 0x08000000" -c "verify_image /home/[user]/chitu/E1_v12_GUI_SOFT_UPDATE_NO_DELETE_TEST.bin 0x08000000" -c "shutdown"
-`
+```
+sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset halt" -c "flash write_image erase /home/[user]/chitu/E1_v12_GUI_SOFT_UPDATE_NO_DELETE_TEST.bin 0x08000000" -c "verify_image /home/[user]/chitu/E1_v12_GUI_SOFT_UPDATE_NO_DELETE_TEST.bin 0x08000000" -c "shutdown"
+```
   
 Anschließend einen Reset durchführen, dazu kann man den RESET Taster auf dem chitu Mainboard betätigen oder nachfolgenden Befehl:  
-`sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset run" -c "shutdown"
-`
+```
+sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset run" -c "shutdown"
+```
   
-*(Der Flashvorgang sollte nach max. 2min durch sein - Bei einem Flashvorgang nach Herstelleranleitung habe ich gar keine Rückmeldung bekommen u. ich habe es nicht geschafft mir das Teil durch einen Reset zu bricken.)*   
+*Der Flashvorgang sollte nach max. 2min durch sein - Bei einem Flashvorgang nach Herstelleranleitung habe ich gar keine Rückmeldung bekommen u. ich habe es nicht geschafft mir das Teil durch einen Reset zu bricken.*   
   
 # ToDo
-## Flashdatei uploaden 
 
 
 ## Installation ESPbuilder u. flashen des ESP32
-## ESPhome Dateien uploaden
 ## Beschreibung ESPhome / chitu Wifi
 ## Hinweis Kammersteuerung bei gemischen Filamenten
 ## Projektdokumentation
