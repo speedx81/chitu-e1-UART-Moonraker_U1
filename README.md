@@ -366,8 +366,43 @@ sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connec
 *Der Flashvorgang sollte nach max. 2min durch sein - Bei einem Flashvorgang nach Herstelleranleitung habe ich gar keine Rückmeldung bekommen u. ich habe es nicht geschafft mir das Teil durch einen Reset zu bricken.*   
   
 ## Installation ESPbuilder u. flashen des ESP32
-Von der Seite `https://esphome.io/install/` den ESPHome Device Builder installieren.
+  
+Von der Seite `https://esphome.io/install/` den ESPHome Device Builder installieren. Wenn man diesen nach der Installation startet, dann landet man hier:
+  
+![1 ESPhomeBuilder](images/1espbuilder.png) 
+  
+Von github den Ordner Firmware\ESPhome herunterladen. Entweder entpackt man den direkt in sein C:\Users\Username\esphome oder lädt die chitu-e1.yaml per Drag'n'Drop
+  
+![2 ESPhomeBuilder](images/2espbuilder.png) 
 
+Die secrets.yaml sollte noch mit den eigenen Passwörtern versehen werden u. danach sollte das so aussehen:  
+  
+![3 ESPhomeBuilder](images/3espbuilder.png) 
+  
+Selbstverständlich kann man auch auf Bearbeiten klicken u. seine Passwörter dort eingeben - das sollte selbsterklärend sein. Wer es braucht, der kann noch ein Webpasswort für die Weboberfläche vergeben:  
+  
+![4 ESPhomeBuilder](images/4espbuilder.png) 
+
+Kurz auf die 3 Punkte u. validieren:   
+  
+![5 ESPhomeBuilder](images/5espbuilder.png) 
+  
+Dann installieren:  
+
+![6 ESPhomeBuilder](images/6espbuilder.png) 
+  
+![8 ESPhomeBuilder](images/8espbuilder.png) 
+  
+ESP32-S3 mit USB einstecken u. dem Builder via Win11 den Zugriff erlauben:
+  
+![9 ESPhomeBuilder](images9espbuilder.png) 
+
+Es öffnet sich dann ein Terminalfenster - wie man hier sieht habe ich mich mit einem ESP32-C3 vergriffen...
+  
+![10 ESPhomeBuilder](images/10espbuilder.png) 
+  
+Wenn man denn aber einen ESP32-S3 nimmt, dann funktioniert das u. man kann auf die Weboberfläche des ESP32 zugreifen:
+ 
 # ToDo
 ## Beschreibung ESPhome / chitu Wifi
 ## Hinweis Kammersteuerung bei gemischen Filamenten
