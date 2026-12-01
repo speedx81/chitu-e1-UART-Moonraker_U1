@@ -302,10 +302,10 @@ Auf der Rückseite lässt sich die Pinbelegung der Schnittstelle identifizieren:
 Nein, die SCRN Schnittstelle ist die falsche! Ich habe die lange Stiftleiste benutzt:
 ![Mainboard SCRN ist Falsch](images/chitu_Mainboard_scrn.png)  
 
-An die lange Stiftleiste habe ich den FTDI u. den Raspberry Pi parallel angeschlossen gehabt. Nicht verwirren lassen, die gelbe Leitung habe ich benutzten müssen um den Bootloader zu reparieren, das sollte mit der hier veröffentlichten Version nicht nötig sein. Also die gelbe Leitung sollte weder auf RST, noch auf BOOT0 zum Einsatz kommen müssen.:
+An die lange Stiftleiste habe ich den FTDI u. den Raspberry Pi parallel angeschlossen gehabt. Die gelbe Leitung habe ich vormals an BOOT0 benutzten müssen um den Bootloader zu reparieren, das sollte mit der hier veröffentlichten Version nicht nötig sein. Also die gelbe Leitung sollte auf RST, auch wenn sie im nächsten Bild vom Raspberry als BOOT0 deklariert ist.:
 ![Mainboard Wiring](images/wire_chitu.png)
   
-Hier der Anschluß der Gegenseite, also am Raspberry Pi:
+Hier der Anschluß der Gegenseite, also am Raspberry Pi. Die gelbe Leitung an GPIO 25 schaltet je nach Verwendung den RST oder BOOT0:
 ![Raspberry Wiring](images/wire_raspberry.png)  
 
 Optional: Der FTDI als TerminalAdapter wird wie nachfolgend angeschlossen Hinweis es sind wohl billige FTDI im Umlauf die einen 5V Signalpegel haben. Um **Schäden zu vermeiden** sollte der Signalpegel nur 3,3V haben:  
@@ -321,6 +321,7 @@ Hier mit gestecken JST Stecker.
 ![Mainboard EXT JAST](images/JST_Supermini.png)  
 
 **Belegung**
+Bei allen Anschluß arbeiten sind natürlich vorsichtshalber immer alle Geräte auszuschalten! Noch mal die Erinnerung der chitu hat im Inneren **230V Netzspannung** - einzelne Anschlußterminals u. Crimps sind hier nicht zu 100% gegen Berührung geschützt!
 
 Raspberry:  
   
@@ -329,8 +330,7 @@ Raspberry:
 | Pin 23 | GPIO11 | blaue Leitung | TCK |
 | Pin 24 | GPIO8 | grüne Leitung | DIO |
 | Pin 6     | GND | blaue Leitung | GND |
-| optional: |  |  |  |
-| Pin 25 | GPIO25 | gelbe Leitung | BOOT0 |
+| Pin 25 | GPIO25 | gelbe Leitung | RST |
 
 Optional FTDI:  
   
@@ -349,9 +349,22 @@ ESP32-S3 Supermini:
 | TX | 3 | gelbe Leitung | RX |
 | 5V | 4 | rote Leitung | 5V |
 
+## Mod-Firmware flashen
+Nach den Anschlußarbeiten muss sich die Mod-Firmware natürlich auf dem Raspberry befinden - per SSH wird der Flashvorgang gestartet, [user] Verzeichnis im Befehl anpassen! *(Hier wird bewusst der Bootloader unangetastet, die Mod-Firmware ist also nur ein Teil der Firmware, ein umbenennen in update.GZH u. per USB klappt nicht!)*:
+  
+`sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset halt" -c "flash write_image erase /home/[user]/chitu/E1_v12_GUI_SOFT_UPDATE_NO_DELETE_TEST.bin 0x08000000" -c "verify_image /home/[user]/chitu/E1_v12_GUI_SOFT_UPDATE_NO_DELETE_TEST.bin 0x08000000" -c "shutdown"
+`
+  
+Anschließend einen Reset durchführen, dazu kann man den RESET Taster auf dem chitu Mainboard betätigen oder nachfolgenden Befehl:  
+`sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset run" -c "shutdown"
+`
+  
+*(Der Flashvorgang sollte nach max. 2min durch sein - Bei einem Flashvorgang nach Herstelleranleitung habe ich gar keine Rückmeldung bekommen u. ich habe es nicht geschafft mir das Teil durch einen Reset zu bricken.)*   
+  
 # ToDo
 ## Flashdatei uploaden 
-## Flashanleitung schreiben, da der Bootloader unangetastet bleibt
+
+
 ## Installation ESPbuilder u. flashen des ESP32
 ## ESPhome Dateien uploaden
 ## Beschreibung ESPhome / chitu Wifi
