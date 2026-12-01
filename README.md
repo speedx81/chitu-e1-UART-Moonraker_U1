@@ -375,7 +375,7 @@ Von github den Ordner Firmware\ESPhome herunterladen. Entweder entpackt man den 
   
 ![2 ESPhomeBuilder](images/2espbuilder.png) 
 
-Die secrets.yaml sollte noch mit den eigenen Passwörtern versehen werden u. danach sollte das so aussehen:  
+Die secrets.yaml sollte noch mit den eigenen Passwörtern u. WLAN SSID versehen werden u. danach sollte das so aussehen:  
   
 ![3 ESPhomeBuilder](images/3espbuilder.png) 
   
@@ -401,11 +401,28 @@ Es öffnet sich dann ein Terminalfenster - wie man hier sieht habe ich mich mit 
   
 ![10 ESPhomeBuilder](images/10espbuilder.png) 
   
-Wenn man denn aber einen ESP32-S3 nimmt, dann funktioniert das u. man kann auf die Weboberfläche des ESP32 zugreifen:
- 
+Wenn man denn aber einen ESP32-S3 nimmt, dann funktioniert das u. man kann auf die Weboberfläche des ESP32 zugreifen. Die Oberfläche ist dem Touchscreen nachempfunden. Die Anzeige bzw. die Wertaktualisierung ist bewusst träge konzipiert, das soll verhindern das es zu sog. Race Conditions kommt. Jeder Befehl ist entprellt. Bei jeder Eingabe wird nach absetzen des UART Befehl die Ansicht aktualisiert. Die Aktuallisierungszeit kann unter Einstellungen geändert werden, 15s sind voreingestellt. Zusätzlich gibt es noch einen Aktualisierungsbutton. Mit einem Snapmaker U1 funktioniert der vollständig automatische Start per auslesen der Moonraker Api bislang erwartungsgemäß. In den Einstellungen kann ein Tool-Material-Mapping vorgenommen werden, das kühlere Material in der Kammer setzt die Temperatur bzw. hat Vorrang. *Einschrändkung:* Wenn der Snapmaker U1 nur ein Filament benutzt, dann wird für dieses Filament die Kammer geheizt, d.h. der Benutzer muss trotzdem mitdenken! Wenn eine Kammer gar nicht durch den Snapmaker U1 benutzt wird, dann wird sie trotzdem für 30min auf 35° geheizt.:  
+  
+![1 ESPhome chitu](images/Screenshot%202026-12-01%20155715.png) 
+  
+Hier sind die wesentlichen aus Moonraker gewonnenen Daten, außerdem lässt sich ein Zeit Zuschlag also eine Nachlaufzeit pro Kammer einstellen. 
+Die maximale Laufzeit ist wie die OEM Laufzeit 4Tage 3h 59min - ungetested ist, was passiert wenn die Druckzeit länger ist. Bei meinen Tests mit anderen Limits wurde gar nicht getrocknet.
+  
+![1 ESPhome chitu](images/Screenshot%202026-12-01%20155724.png) 
+
+Ich habe ein kleines UART Terminal integriert - hier kann ähnlich wie mit FTDI Adapter u. Putty UART Befehl abgesetzt und gelesen werden: 
+	
+![1 ESPhome chitu](images/Screenshot%202026-12-01%20155729.png) 
+  
+Unter Einstellungen ist die Adresse des Snapmaker U1 einzutragen. Grundsätzlich sollte der ESP32 auch mit anderen Moonraker Druckern laufen, die Besonderheit hier ist die Zurodnung der Toolheads pro Kammer. Diese Kann man hier nach beliebem dem Toolhead bzw. Feeder zuordnen. Da der chitu bei mir auf der rechten Seite steht, sind bei mir Kammer 1 u. 2 vertauscht. Der Abbruchtimer ist die Nachlaufzeit/Timeout für den chitu, falls der Druck abgebrochen wird oder der Drucker mit einem Error-Abstürzt. Die Kammerverzögerung ist die Entprellzeit zwischen den UART Befehlen. Für nicht kompatibele Moonraker Drucker kann man sich grundsätzlich die Mühe machen u. die ESPhome Firmware komplett anpassen oder man schaltet den "Automatismus" einfach aus. 
+   
+![1 ESPhome chitu](images/Screenshot%202026-12-01%20155739.png) 
+
+Die hochgeladene *chitu_ui.js* ist noch ungetested, ich habe sie noch kurz durch die KI für Englisch u. Deutsch anpassen lassen. Falls es Probleme gibt bitte die getestete *chitu_ui -Deutsch.js* verwenden.  
+
 # ToDo
-## Beschreibung ESPhome / chitu Wifi
-## Hinweis Kammersteuerung bei gemischen Filamenten
+## Englisch Version testen
+
 ## Projektdokumentation
 Die automatische Projektdokumentation "Chitu_E1_Projektdokumentation.odt" hier einpflegen
 
