@@ -27,6 +27,8 @@ Dieses Repository dient ausschließlich der Dokumentation meines eigenen Vorgehe
 **Mein persönliches Sicherheits-Setup:**
 Alle Hardware-Experimente und Testläufe finden bei mir räumlich getrennt vom Wohn- und Lebensbereich statt. Zudem betreibe ich den Aufbau in einer speziellen Brandschutzeinhausung, die mit einem automatischen Feuerlöschsystem (vergleichbar mit der BlazeCut T-Series) abgesichert ist.
 
+**Marken- und Herkunftshinweis:**  
+Sämtliche erwähnten Marken-, Firmen- und Produktnamen (insbesondere Chitu Systems und FilaPartner E1) sind Marken oder eingetragene Marken der jeweiligen Inhaber. Ihre Verwendung in diesem Repository erfolgt rein beschreibend zur Identifikation des Zielgeräts. Es besteht weder eine offizielle Partnerschaft, Unterstützung, Freigabe noch eine sonstige Verbindung zwischen dem Autor dieses Projekts und dem jeweiligen Hersteller. Eventuell gezeigte Logos oder Abbildungen dienen ausschließlich der Veranschaulichung des beschriebenen Umbaus und begründen keine Markenrechte an diesem Projekt.
 ## Voraussetzungen & Flash-Hinweis
 
 Ausgangsbasis: Originaler Chitu-E1 mit **OEM-Firmware 1.2.0.**
@@ -67,10 +69,14 @@ Ausgangsbasis: Originaler Chitu-E1 mit **OEM-Firmware 1.2.0.**
 ##  [Beispielausgaben UART](UART-Sample-IO.md)
 
 ## Vorbereitung Software
-Auf dem Raspberry Pi3 sollte ein [Debian Release](Raspberry.md) installiert sein u. sofern nicht schon vorhanden nutzen wir OpenOCD als SWD-Programmer.
-`sudo apt update && sudo apt install openocd`
+Auf dem Raspberry Pi3 habe ich ein [Debian Release](Raspberry.md) installiert u. OpenOCD wird als SWD-Programmer genutzt. Die grundlegende Installation eines OS u. SSH Kenntnisse sind Vorraussetzung.  
   
-sudo nano /usr/share/openocd/scripts/interface/raspberrypi-gpio-connector.cfg  
+`sudo apt update && sudo apt install openocd`  
+  
+Damit der Programmer auch die richtigen GPIO's nutzt muss die nachfolgende Datei ggf. angepasst werden: 
+  
+sudo nano /usr/share/openocd/scripts/interface/raspberrypi-gpio-connector.cfg    
+  
 ```
 # SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -121,7 +127,10 @@ adapter gpio swdio -chip $_GPIO_CHIP 8
 # or if you have both connected,
 # reset_config trst_and_srst srst_push_pull
 ```  
+Die Target Datei sollte passen, aber prüfen schadet nicht:  
+  
 sudo nano /usr/share/openocd/scripts/target/stm32f4x.cfg  
+  
 ```
 # SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -275,4 +284,5 @@ $_TARGETNAME configure -event reset-start {
 	adapter speed 2000
 }
 ```
-
+## Optionales Terminal
+![Putty]("Screenshot202026-12-020112254.png")
