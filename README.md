@@ -349,5 +349,13 @@ ESP32-S3 Supermini:
 | TX | 3 | gelbe Leitung | RX |
 | 5V | 4 | rote Leitung | 5V |
 
-
+# ToDo
+## Flashdatei uploaden 
+## Flashanleitung schreiben, da der Bootloader unangetastet bleibt
+## Installation ESPbuilder u. flashen des ESP32
+## ESPhome Dateien uploaden
+## Beschreibung ESPhome / chitu Wifi
+## Hinweis Kammersteuerung bei gemischen Filamenten
+## Projektdokumentation
+Die automatische Projektdokumentation "Chitu_E1_Projektdokumentation.odt" hier einpflegen
 
