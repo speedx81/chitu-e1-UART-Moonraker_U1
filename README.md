@@ -14,9 +14,11 @@ Mithilfe von KI („Vibe Coding“) und Ghidra habe ich die originale Firmware d
 
 - Simulation & Praxistest: Mit der Simulationssoftware Renode wurde ein virtuelles Abbild des Chitu-E1 erstellt, um die Firmware vorab ausgiebig zu testen. Anschließend folgten umfangreiche Tests im realen Druckbetrieb inklusive Fehlerbereinigung und erneuter Validierung.
 
+Ich nutze selber Win 11 auf meinem Hauptrechner, die verwendeten Apps, Programme, Software sollte Betriebssystem übergreifend erhältlich sein.  
+
 ## ⚠️ Wichtiger Sicherheitshinweis & Haftungsausschluss
 
-Dieses Repository dient ausschließlich der Dokumentation meines eigenen Vorgehens. Nachahmer werden ausdrücklich vor den Risiken gewarnt – die Umsetzung erfolgt vollständig auf eigene Gefahr!
+Dieses Repository dient ausschließlich der Dokumentation meines eigenen Vorgehens. Nachahmer werden ausdrücklich vor den Risiken gewarnt – die Umsetzung erfolgt vollständig auf eigene Gefahr! Hilfestellung von meiner Seite habe ich nicht geplant zu leisten.
 
 - Lebensgefahr 230 V: Im Inneren des Geräts liegen netzspannungsführende Komponenten mit 230 V frei. Arbeiten an diesen Bauteilen sind lebensgefährlich und dürfen in Deutschland ausschließlich durch ausgebildete Elektrofachkräfte durchgeführt werden.
 
@@ -363,10 +365,10 @@ sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connec
   
 *Der Flashvorgang sollte nach max. 2min durch sein - Bei einem Flashvorgang nach Herstelleranleitung habe ich gar keine Rückmeldung bekommen u. ich habe es nicht geschafft mir das Teil durch einen Reset zu bricken.*   
   
-# ToDo
-
-
 ## Installation ESPbuilder u. flashen des ESP32
+Von der Seite `https://esphome.io/install/` den ESPHome Device Builder installieren.
+
+# ToDo
 ## Beschreibung ESPhome / chitu Wifi
 ## Hinweis Kammersteuerung bei gemischen Filamenten
 ## Projektdokumentation
