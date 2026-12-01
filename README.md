@@ -64,4 +64,4 @@ Ausgangsbasis: Originaler Chitu-E1 mit **OEM-Firmware 1.2.0.**
 &nbsp;&nbsp;&nbsp;&nbsp;RAW	Interner Timerwert in Sekunden  
 &nbsp;&nbsp;&nbsp;&nbsp;%d	Platzhalter für einen Ganzzahlwert 
 
-## Beispielausgaben UART
+##  [Beispielausgaben UART](UART-Sample-IO.md)
