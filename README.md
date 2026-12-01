@@ -67,7 +67,7 @@ Ausgangsbasis: Originaler Chitu-E1 mit **OEM-Firmware 1.2.0.**
 ##  [Beispielausgaben UART](UART-Sample-IO.md)
 
 ## Vorbereitung Software
-Auf dem Raspberry Pi3 sollte ein Debian Release installiert sein u. sofern nicht schon vorhanden nutzen wir OpenOCD als SWD-Programmer.
+Auf dem Raspberry Pi3 sollte ein [Debian Release](Raspberry.md) installiert sein u. sofern nicht schon vorhanden nutzen wir OpenOCD als SWD-Programmer.
 `sudo apt update && sudo apt install openocd`
   
 sudo nano /usr/share/openocd/scripts/interface/raspberrypi-gpio-connector.cfg  
