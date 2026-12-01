@@ -308,10 +308,10 @@ An die lange Stiftleiste habe ich den FTDI u. den Raspberry Pi parallel angeschl
 Hier der Anschluß der Gegenseite, also am Raspberry Pi:
 ![Raspberry Wiring](images/wire_raspberry.png)  
 
-Optional: Der FTDI als TerminalAdapter wird wie folgt angeschlossen:  
+Optional: Der FTDI als TerminalAdapter wird wie nachfolgend angeschlossen Hinweis es sind wohl billige FTDI im Umlauf die einen 5V Signalpegel haben. Um **Schäden zu vermeiden** sollte der Signalpegel nur 3,3V haben:  
 ![FTDI Wiring](images/ftdi.png)  
 
-Später komme ich zum ESP32 der das chitu Mainboard steuert, da ich hier schon über die Verdrahtung schreibe und das meiner Meinung hier gut hinpasst kome ich gleich zur Belegung des ESP32:  
+Später komme ich zum ESP32 der das chitu Mainboard steuert, da ich hier schon über die Verdrahtung schreibe und das meiner Meinung hier gut hinpasst komme ich gleich zur Belegung des ESP32:  
 ![ESP32-S3 SuperMini Wiring](images/Solder_Supermini.png)  
   
 Die Gegenseite habe ich an dem EXT Anschluß hergestellt, der die parallele UART-Verbindung zur Stiftleiste ist:
@@ -319,3 +319,35 @@ Die Gegenseite habe ich an dem EXT Anschluß hergestellt, der die parallele UART
 
 Hier mit gestecken JST Stecker. 
 ![Mainboard EXT JAST](images/JST_Supermini.png)  
+
+**Belegung**
+
+Raspberry:  
+  
+| Raspberry | | Leitung | chitu |
+| --- | --- | --- | --- |
+| Pin 23 | GPIO11 | blaue Leitung | TCK |
+| Pin 24 | GPIO8 | grüne Leitung | DIO |
+| Pin 6     | GND | blaue Leitung | GND |
+| optional: |  |  |  |
+| Pin 25 | GPIO25 | gelbe Leitung | BOOT0 |
+
+Optional FTDI:  
+  
+| FTDI | Leitung | chitu |
+| --- | --- | --- |
+| TXD | orange Leitung | RX |
+| RXD | rote Leitung | TX |
+| GND | lila Leitung | GND |
+
+ESP32-S3 Supermini:
+
+| ESP32| JST-Pin | Leitung | chitu EXT JST-Anschluß|
+| --- | --- | --- |
+| GND | 1 | schwarze Leitung | GND |
+| RX | 2 | schwarz-rote Leitung | TX |
+| TX | 3 | gelbe Leitung | RX |
+| 5V | 4 | rote Leitung | 5V |
+
+
+
