@@ -342,8 +342,8 @@ Optional FTDI:
 
 ESP32-S3 Supermini:
 
-| ESP32| JST-Pin | Leitung | chitu EXT JST-Anschluß|
-| --- | --- | --- |
+| ESP32 | JST-Pin | Leitung | chitu EXT JST-Anschluß|
+| --- | --- | --- | --- |
 | GND | 1 | schwarze Leitung | GND |
 | RX | 2 | schwarz-rote Leitung | TX |
 | TX | 3 | gelbe Leitung | RX |
