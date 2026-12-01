@@ -1,0 +1,423 @@
+# Chitu E1 / ESP32-S3 SuperMini | Lokale Anzeige + UART + HTTP + Moonraker-Automatik
+esphome:
+  name: chitu-e1
+  friendly_name: Chitu E1
+  min_version: 2026.11.0
+
+esp32:
+  variant: esp32s3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+  baud_rate: 115200
+  hardware_uart: USB_SERIAL_JTAG
+  level: INFO
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  output_power: 8.5dB
+  power_save_mode: NONE
+  fast_connect: false
+
+ota:
+  - platform: esphome
+    password: !secret chitu_ota_password
+
+web_server:
+  port: 80
+  version: 3
+  local: false
+  js_url: ""
+  css_url: ""
+  ota: false
+  css_include: ui/chitu_ui.css
+  js_include: ui/chitu_ui.js
+  log: false
+  include_internal: true
+
+uart:
+  id: chitu_uart
+  tx_pin: GPIO43
+  rx_pin: GPIO44
+  baud_rate: 115200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 256
+  debug:
+    direction: BOTH
+    dummy_receiver: true
+    after:
+      delimiter: "\n"
+      timeout: 350ms
+    sequence:
+      - lambda: |-
+          std::string line(bytes.begin(), bytes.end());
+          while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
+          if (line.empty()) return;
+          if (line.size() > 120) line.resize(120);
+          static std::vector<std::string> history;
+          history.push_back(std::string(direction == uart::UART_DIRECTION_TX ? "TX " : "RX ") + line);
+          if (history.size() > 20) history.erase(history.begin());
+          std::string log;
+          for (const auto &entry : history) { if (!log.empty()) log += "\n"; log += entry; }
+          id(uart_history).publish_state(log);
+          if (direction != uart::UART_DIRECTION_RX) return;
+          id(last_response).publish_state(line);
+          int t0,h0,t1,h1;
+          if (sscanf(line.c_str(), "ok T0:%d H0:%d T1:%d H1:%d", &t0,&h0,&t1,&h1)==4) {
+            id(t0_actual).publish_state(t0 == -1 ? NAN : t0);
+            id(h0_actual).publish_state(h0 == -1 ? NAN : h0);
+            id(t1_actual).publish_state(t1 == -1 ? NAN : t1);
+            id(h1_actual).publish_state(h1 == -1 ? NAN : h1);
+            return;
+          }
+          int b0,b1,s0,s1;
+          if (sscanf(line.c_str(), "ok B0:%d B1:%d S0:%d S1:%d", &b0,&b1,&s0,&s1)==4) {
+            id(box0).publish_state(b0 != 0); id(box1).publish_state(b1 != 0);
+            id(running0).publish_state(s0 != 0); id(running1).publish_state(s1 != 0);
+            return;
+          }
+          int i0,hr0,min0,i1,hr1,min1,gui,st0,st1;
+          if (sscanf(line.c_str(), "ok I0:%d H0:%d M0:%d I1:%d H1:%d M1:%d GUI:%d S0:%d S1:%d",
+                     &i0,&hr0,&min0,&i1,&hr1,&min1,&gui,&st0,&st1)==9) {
+            id(target0).publish_state(i0); id(target1).publish_state(i1);
+            id(duration0).publish_state(hr0 * 60 + min0);
+            id(duration1).publish_state(hr1 * 60 + min1);
+            id(display_page).publish_state(gui);
+            id(running0).publish_state(st0 != 0); id(running1).publish_state(st1 != 0);
+            return;
+          }
+
+globals:
+  - id: saved_temp0
+    type: int
+    restore_value: true
+    initial_value: '45'
+  - id: saved_mins0
+    type: int
+    restore_value: true
+    initial_value: '60'
+  - id: saved_active0
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: saved_temp1
+    type: int
+    restore_value: true
+    initial_value: '45'
+  - id: saved_mins1
+    type: int
+    restore_value: true
+    initial_value: '60'
+  - id: saved_active1
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: last_poll_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+script:
+  - id: chitu_poll
+    mode: single
+    then:
+      - uart.write: "M105\n"
+      - delay: 350ms
+      - uart.write: "M6052\n"
+      - delay: 350ms
+      - uart.write: "M6056\n"
+
+  - id: chitu_start_chamber
+    mode: queued
+    parameters:
+      chamber: int
+      temp_c: int
+      mins: int
+    then:
+      - lambda: |-
+          int p = (chamber == 1) ? 1 : 0;
+          int t = std::max(35, std::min(70, temp_c));
+          int m = std::max(1, std::min(5999, mins));
+          std::string cmd = "M6050 P" + std::to_string(p) + " I" + std::to_string(t) + " T" + std::to_string(m) + "\n";
+          id(chitu_uart).write_array((const uint8_t *)cmd.data(), cmd.size());
+          if (p == 0) { id(saved_temp0) = t; id(saved_mins0) = m; id(saved_active0) = true; }
+          else { id(saved_temp1) = t; id(saved_mins1) = m; id(saved_active1) = true; }
+
+  - id: chitu_stop_chamber
+    mode: queued
+    parameters:
+      chamber: int
+    then:
+      - lambda: |-
+          int p = (chamber == 1) ? 1 : 0;
+          std::string cmd = "M6051 P" + std::to_string(p) + "\n";
+          id(chitu_uart).write_array((const uint8_t *)cmd.data(), cmd.size());
+          if (p == 0) id(saved_active0) = false; else id(saved_active1) = false;
+
+number:
+  - platform: template
+    name: "Pollrate Sekunden"
+    id: poll_interval_s
+    internal: true
+    min_value: 3
+    max_value: 300
+    step: 1
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+  - platform: template
+    name: "Kammer Verzoegerung Sekunden"
+    id: chamber_delay_s
+    internal: true
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+  - platform: template
+    name: "Manuell Temperatur Kammer 1"
+    id: manual_temp0
+    internal: true
+    min_value: 35
+    max_value: 70
+    step: 1
+    initial_value: 45
+    optimistic: true
+    restore_value: true
+  - platform: template
+    name: "Manuell Laufzeit Kammer 1"
+    id: manual_mins0
+    internal: true
+    min_value: 1
+    max_value: 5999
+    step: 1
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+  - platform: template
+    name: "Manuell Temperatur Kammer 2"
+    id: manual_temp1
+    internal: true
+    min_value: 35
+    max_value: 70
+    step: 1
+    initial_value: 45
+    optimistic: true
+    restore_value: true
+  - platform: template
+    name: "Manuell Laufzeit Kammer 2"
+    id: manual_mins1
+    internal: true
+    min_value: 1
+    max_value: 5999
+    step: 1
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+
+button:
+  - platform: template
+    name: "Stopp Kammer 1"
+    id: stop_chamber_1
+    internal: true
+    on_press:
+      - script.stop: chitu_poll
+      - script.execute: { id: chitu_stop_chamber, chamber: 0 }
+  - platform: template
+    name: "Stopp Kammer 2"
+    id: stop_chamber_2
+    internal: true
+    on_press:
+      - script.stop: chitu_poll
+      - script.execute: { id: chitu_stop_chamber, chamber: 1 }
+  - platform: template
+    name: "Toggle Kammer 1"
+    id: toggle_chamber_1
+    internal: true
+    on_press:
+      - lambda: |-
+          if (id(running0).state) id(chitu_stop_chamber)->execute(0);
+          else {
+            int t = std::isfinite(id(target0).state) && id(target0).state >= 35 ? (int)roundf(id(target0).state) : (int)id(manual_temp0).state;
+            int m = std::isfinite(id(duration0).state) && id(duration0).state >= 1 ? (int)roundf(id(duration0).state) : (int)id(manual_mins0).state;
+            id(chitu_start_chamber)->execute(0, t, m);
+          }
+  - platform: template
+    name: "Toggle Kammer 2"
+    id: toggle_chamber_2
+    internal: true
+    on_press:
+      - lambda: |-
+          if (id(running1).state) id(chitu_stop_chamber)->execute(1);
+          else {
+            int t = std::isfinite(id(target1).state) && id(target1).state >= 35 ? (int)roundf(id(target1).state) : (int)id(manual_temp1).state;
+            int m = std::isfinite(id(duration1).state) && id(duration1).state >= 1 ? (int)roundf(id(duration1).state) : (int)id(manual_mins1).state;
+            id(chitu_start_chamber)->execute(1, t, m);
+          }
+  - platform: template
+    name: "Start Manuell Kammer 1"
+    id: start_manual_chamber_1
+    internal: true
+    on_press:
+      - script.execute:
+          id: chitu_start_chamber
+          chamber: 0
+          temp_c: !lambda 'return (int)roundf(id(manual_temp0).state);'
+          mins: !lambda 'return (int)roundf(id(manual_mins0).state);'
+  - platform: template
+    name: "Start Manuell Kammer 2"
+    id: start_manual_chamber_2
+    internal: true
+    on_press:
+      - script.execute:
+          id: chitu_start_chamber
+          chamber: 1
+          temp_c: !lambda 'return (int)roundf(id(manual_temp1).state);'
+          mins: !lambda 'return (int)roundf(id(manual_mins1).state);'
+  - platform: template
+    name: "Chitu Status abfragen"
+    id: poll_chitu_now
+    internal: true
+    on_press:
+      - script.execute: chitu_poll
+  - platform: template
+    name: "UART Befehl senden"
+    id: send_uart_cmd
+    internal: true
+    on_press:
+      - lambda: |-
+          std::string cmd = id(uart_cmd_text).state;
+          if (!cmd.empty()) {
+            if (cmd.back() != '\n') cmd.push_back('\n');
+            id(chitu_uart).write_array((const uint8_t *)cmd.data(), cmd.size());
+          }
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          uint32_t now = millis();
+          uint32_t iv_ms = (uint32_t)std::max(3.0f, id(poll_interval_s).state) * 1000UL;
+          if (id(last_poll_ms) == 0 || (uint32_t)(now - id(last_poll_ms)) >= iv_ms) {
+            id(last_poll_ms) = now;
+            if (!id(chitu_poll)->is_running()) id(chitu_poll)->execute();
+          }
+
+sensor:
+  - platform: template
+    name: "Kammer 1 Temperatur"
+    id: t0_actual
+    internal: true
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 2 Temperatur"
+    id: t1_actual
+    internal: true
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 1 Luftfeuchtigkeit"
+    id: h0_actual
+    internal: true
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 2 Luftfeuchtigkeit"
+    id: h1_actual
+    internal: true
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 1 Solltemperatur"
+    id: target0
+    internal: true
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 2 Solltemperatur"
+    id: target1
+    internal: true
+    unit_of_measurement: "°C"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 1 Laufzeit eingestellt"
+    id: duration0
+    internal: true
+    unit_of_measurement: "min"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Kammer 2 Laufzeit eingestellt"
+    id: duration1
+    internal: true
+    unit_of_measurement: "min"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    name: "Display Kammer"
+    id: display_page
+    internal: true
+    accuracy_decimals: 0
+    update_interval: never
+
+binary_sensor:
+  - platform: template
+    name: "Kammer 1 Behaelter erkannt"
+    id: box0
+    internal: true
+  - platform: template
+    name: "Kammer 2 Behaelter erkannt"
+    id: box1
+    internal: true
+  - platform: template
+    name: "Kammer 1 aktiv"
+    id: running0
+    internal: true
+  - platform: template
+    name: "Kammer 2 aktiv"
+    id: running1
+    internal: true
+
+text_sensor:
+  - platform: template
+    name: "UART Protokoll"
+    id: uart_history
+    internal: true
+    update_interval: never
+  - platform: template
+    name: "Letzte UART Antwort"
+    id: last_response
+    internal: true
+    update_interval: never
+    
+text:
+  - platform: template
+    name: "UART Befehl"
+    id: uart_cmd_text
+    internal: true
+    mode: text
+    min_length: 0
+    max_length: 120
+    optimistic: true
+    restore_value: false
+    initial_value: ""
+    update_interval: never
+          
+substitutions:
+  moonraker_host: ""
+  moonraker_port: "7125"
+
+packages:
+  moonraker_direct: !include packages/moonraker_link.yaml

@@ -1,0 +1,811 @@
+# Chitu E1 / ESP32-S3 / Moonraker (Snapmaker U1 / paxx12)
+# Entprellte Schrittkette mit Vorab-Reset (35 C / 1 min Start+Stopp je Kammer),
+# konfigurierbarer Toolhead-Zuordnung (Toolhead Kammern) und 35 C / 30 min Standby
+# fuer die jeweils ungenutzte zweite Kammer bei Einzelkammer-Auftraegen.
+
+http_request:
+  id: moonraker_http
+  useragent: chitu-e1-esp32s3/1.7
+  timeout: 3s
+  follow_redirects: false
+
+json:
+
+text:
+  - platform: template
+    id: mr_endpoint
+    name: "Moonraker Adresse"
+    internal: true
+    mode: text
+    min_length: 0
+    max_length: 100
+    optimistic: true
+    restore_value: true
+    initial_value: "${moonraker_host}:${moonraker_port}"
+    update_interval: never
+
+  - platform: template
+    id: mr_bonus_pair
+    name: "Moonraker Zeitzuschlaege"
+    internal: true
+    mode: text
+    min_length: 3
+    max_length: 5
+    optimistic: true
+    restore_value: true
+    initial_value: "15:15"
+    update_interval: never
+
+  - platform: template
+    id: mr_flags
+    name: "Moonraker Optionen"
+    internal: true
+    mode: text
+    min_length: 3
+    max_length: 3
+    optimistic: true
+    restore_value: true
+    initial_value: "1:1"
+    update_interval: never
+
+  - platform: template
+    id: mr_th_map
+    name: "Toolhead Kammern"
+    internal: true
+    mode: text
+    min_length: 7
+    max_length: 15
+    optimistic: true
+    restore_value: true
+    initial_value: "2:2:1:1"
+    update_interval: never
+
+number:
+  - platform: template
+    name: "Abbruch Timeout"
+    id: mr_abort_timeout_min
+    internal: true
+    min_value: 0
+    max_value: 240
+    step: 1
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+
+button:
+  - platform: template
+    name: "Moonraker Verbindung testen"
+    internal: true
+    on_press:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - script.execute: mr_poll
+          else:
+            - lambda: 'id(mr_connection).publish_state("WLAN nicht verbunden");'
+
+globals:
+  - id: mr_active_endpoint
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_active_bonus
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_active_th_map
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_previous_state
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_previous_file
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_pending_file
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_plan_valid
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: mr_metadata_pending
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: mr_last_started_key
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: mr_abort_deadline_ms0
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: mr_abort_deadline_ms1
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: mr_standby35_deadline_ms0
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: mr_standby35_deadline_ms1
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: mr_was_wifi_connected
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: mr_recovered_once
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: mr_last_poll_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: mr_next_step_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  # Entprellte Schritt-Pipeline:
+  # 0  = idle
+  # 1  = Reset K0: M6050 P0 I35 T1
+  # 2  = Reset K0: M6051 P0
+  # 3  = Reset K1: M6050 P1 I35 T1
+  # 4  = Reset K1: M6051 P1
+  # 5  = Zielwerte K0 speichern
+  # 6  = Zielwerte K1 speichern
+  # 7  = Start M6050 K0
+  # 8  = Start M6050 K1
+  - id: mr_seq_stage
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: mr_seq_has0
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: mr_seq_has1
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: mr_seq_temp0
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: mr_seq_mins0
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: mr_seq_temp1
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: mr_seq_mins1
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+text_sensor:
+  - platform: template
+    id: mr_print_state
+    name: "Drucker Status"
+    internal: true
+    update_interval: never
+  - platform: template
+    id: mr_print_filename
+    name: "Drucker Datei"
+    internal: true
+    update_interval: never
+  - platform: template
+    id: mr_bridge_status
+    name: "Drucker Chitu Planung"
+    internal: true
+    update_interval: never
+  - platform: template
+    id: mr_connection
+    name: "Moonraker Verbindung"
+    internal: true
+    update_interval: never
+  - platform: template
+    id: mr_plan0
+    name: "Plan Kammer 1"
+    internal: true
+    update_interval: never
+  - platform: template
+    id: mr_plan1
+    name: "Plan Kammer 2"
+    internal: true
+    update_interval: never
+
+sensor:
+  - platform: template
+    id: mr_estimated_minutes
+    name: "Drucker Schaetzung"
+    internal: true
+    unit_of_measurement: "min"
+    accuracy_decimals: 0
+    update_interval: never
+
+script:
+  - id: mr_apply_chamber_target
+    mode: single
+    parameters:
+      chamber: int
+      temp: int
+      mins: int
+    then:
+      - lambda: |-
+          if (chamber == 0) {
+            id(saved_temp0) = temp;
+            id(saved_mins0) = mins;
+          } else {
+            id(saved_temp1) = temp;
+            id(saved_mins1) = mins;
+          }
+
+  - id: mr_schedule_sequence
+    mode: single
+    parameters:
+      has0: bool
+      temp0: int
+      mins0: int
+      has1: bool
+      temp1: int
+      mins1: int
+    then:
+      - lambda: |-
+          id(mr_seq_has0) = has0;
+          id(mr_seq_temp0) = temp0;
+          id(mr_seq_mins0) = mins0;
+          id(mr_seq_has1) = has1;
+          id(mr_seq_temp1) = temp1;
+          id(mr_seq_mins1) = mins1;
+          id(mr_seq_stage) = 1;
+          id(mr_next_step_ms) = millis();
+          id(mr_bridge_status).publish_state("Sequenz gestartet: Vorab-Reset (35 C / 1 min) -> Automatik");
+
+  - id: mr_step_sequence
+    mode: single
+    then:
+      - lambda: |-
+          int stage = id(mr_seq_stage);
+          if (stage <= 0) return;
+          uint32_t now = millis();
+          if ((int32_t)(now - id(mr_next_step_ms)) < 0) return;
+
+          const uint32_t step_gap_ms = std::max<uint32_t>(250UL, (uint32_t)std::max(1.0f, id(chamber_delay_s).state) * 1000UL);
+
+          switch (stage) {
+            case 1: {
+              id(chitu_start_chamber)->execute(0, 35, 1);
+              id(mr_bridge_status).publish_state("Reset 1/4: K0 35 C / 1 min Start");
+              id(mr_seq_stage) = 2;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 2: {
+              id(chitu_stop_chamber)->execute(0);
+              id(mr_bridge_status).publish_state("Reset 2/4: K0 Stopp");
+              id(mr_seq_stage) = 3;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 3: {
+              id(chitu_start_chamber)->execute(1, 35, 1);
+              id(mr_bridge_status).publish_state("Reset 3/4: K1 35 C / 1 min Start");
+              id(mr_seq_stage) = 4;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 4: {
+              id(chitu_stop_chamber)->execute(1);
+              id(mr_bridge_status).publish_state("Reset 4/4: K1 Stopp -> Zielwerte");
+              id(mr_seq_stage) = 5;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 5: {
+              if (id(mr_seq_has0)) {
+                id(mr_apply_chamber_target)->execute(0, id(mr_seq_temp0), id(mr_seq_mins0));
+                id(mr_bridge_status).publish_state("Ziel K0: " + std::to_string(id(mr_seq_temp0)) + " C / " + std::to_string(id(mr_seq_mins0)) + " min");
+              } else {
+                id(mr_bridge_status).publish_state("Ziel K0: nicht belegt");
+              }
+              id(mr_seq_stage) = 6;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 6: {
+              if (id(mr_seq_has1)) {
+                id(mr_apply_chamber_target)->execute(1, id(mr_seq_temp1), id(mr_seq_mins1));
+                id(mr_bridge_status).publish_state("Ziel K1: " + std::to_string(id(mr_seq_temp1)) + " C / " + std::to_string(id(mr_seq_mins1)) + " min");
+              } else {
+                id(mr_bridge_status).publish_state("Ziel K1: nicht belegt");
+              }
+              id(mr_seq_stage) = 7;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 7: {
+              if (id(mr_seq_has0)) {
+                id(chitu_start_chamber)->execute(0, id(mr_seq_temp0), id(mr_seq_mins0));
+                id(mr_bridge_status).publish_state("Start M6050 P0 I" + std::to_string(id(mr_seq_temp0)) + " T" + std::to_string(id(mr_seq_mins0)));
+              } else {
+                id(mr_bridge_status).publish_state("M6050 P0 uebersprungen");
+              }
+              id(mr_seq_stage) = 8;
+              id(mr_next_step_ms) = now + step_gap_ms;
+              break;
+            }
+            case 8: {
+              if (id(mr_seq_has1)) {
+                id(chitu_start_chamber)->execute(1, id(mr_seq_temp1), id(mr_seq_mins1));
+                id(mr_bridge_status).publish_state("Start M6050 P1 I" + std::to_string(id(mr_seq_temp1)) + " T" + std::to_string(id(mr_seq_mins1)));
+              } else {
+                id(mr_bridge_status).publish_state("M6050 P1 uebersprungen");
+              }
+              id(mr_seq_stage) = 0;
+              break;
+            }
+            default:
+              id(mr_seq_stage) = 0;
+              break;
+          }
+
+  - id: mr_check_abort_timeouts
+    mode: single
+    then:
+      - lambda: |-
+          uint32_t now = millis();
+          for (int z = 0; z < 2; ++z) {
+            uint32_t &dl = (z == 0) ? id(mr_abort_deadline_ms0) : id(mr_abort_deadline_ms1);
+            if (dl != 0 && (int32_t)(now - dl) >= 0) {
+              dl = 0;
+              id(chitu_stop_chamber)->execute(z);
+              id(mr_bridge_status).publish_state("Abbruch-Timeout abgelaufen: Kammer " + std::to_string(z + 1) + " gestoppt");
+            }
+          }
+          for (int z = 0; z < 2; ++z) {
+            uint32_t &sdl = (z == 0) ? id(mr_standby35_deadline_ms0) : id(mr_standby35_deadline_ms1);
+            if (sdl != 0 && (int32_t)(now - sdl) >= 0) {
+              sdl = 0;
+              id(chitu_stop_chamber)->execute(z);
+              id(mr_bridge_status).publish_state("30-Min-35C-Modus beendet: Kammer " + std::to_string(z + 1) + " gestoppt");
+            }
+          }
+
+  - id: mr_poll
+    mode: single
+    then:
+      - script.execute: mr_check_abort_timeouts
+      - script.execute: mr_step_sequence
+      - lambda: |-
+          std::string fl = id(mr_flags).state;
+          bool auto_en = (fl.size() >= 1 && fl[0] == '1');
+          bool persist_en = (fl.size() >= 3 && fl[2] == '1');
+          bool wifi_now = wifi::global_wifi_component != nullptr && wifi::global_wifi_component->is_connected();
+
+          if (persist_en && wifi_now && (!id(mr_recovered_once) || !id(mr_was_wifi_connected))) {
+            id(mr_recovered_once) = true;
+            if (id(saved_active0) || id(saved_active1)) {
+              id(mr_schedule_sequence)->execute(
+                id(saved_active0), id(saved_temp0), id(saved_mins0),
+                id(saved_active1), id(saved_temp1), id(saved_mins1)
+              );
+            }
+          }
+          id(mr_was_wifi_connected) = wifi_now;
+
+          if (!auto_en) {
+            id(mr_connection).publish_state("Automatismus aus");
+            id(mr_bridge_status).publish_state("Moonraker-Automatismus deaktiviert");
+            return;
+          }
+
+          const std::string value = id(mr_endpoint).state;
+          if (value != id(mr_active_endpoint)) {
+            id(mr_previous_state).clear();
+            id(mr_previous_file).clear();
+            id(mr_pending_file).clear();
+            id(mr_last_started_key).clear();
+            id(mr_metadata_pending) = false;
+            id(mr_plan_valid) = false;
+            id(mr_seq_stage) = 0;
+            id(mr_print_state).publish_state("-");
+            id(mr_print_filename).publish_state("");
+            id(mr_estimated_minutes).publish_state(NAN);
+            id(mr_plan0).publish_state("-");
+            id(mr_plan1).publish_state("-");
+            id(mr_bridge_status).publish_state("Warte auf Druckauftrag");
+            id(mr_active_endpoint) = value;
+          }
+      - if:
+          condition:
+            lambda: |-
+              std::string fl = id(mr_flags).state;
+              if (!(fl.size() >= 1 && fl[0] == '1')) return false;
+              const auto &v = id(mr_active_endpoint);
+              const size_t colon = v.find(':');
+              if (colon == std::string::npos || colon == 0 || colon + 1 == v.size()) return false;
+              const auto host = v.substr(0, colon);
+              const auto port = v.substr(colon + 1);
+              if (port.size() > 5) return false;
+              unsigned p = 0;
+              for (char c : port) { if (c < '0' || c > '9') return false; p = p * 10 + (c - '0'); }
+              if (!p || p > 65535) return false;
+              unsigned a,b,c,d; char tail;
+              if (sscanf(host.c_str(), "%u.%u.%u.%u%c", &a,&b,&c,&d,&tail) == 4) {
+                for (char ch : host) if ((ch < '0' || ch > '9') && ch != '.') return false;
+                return a<=255 && b<=255 && c<=255 && d<=255 && (a==10 || (a==172 && b>=16 && b<=31) || (a==192 && b==168));
+              }
+              if (host.size() <= 6 || host.substr(host.size()-6) != ".local") return false;
+              for (char ch : host) if (!((ch>='a'&&ch<='z')||(ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')||ch=='-'||ch=='.')) return false;
+              return true;
+          then:
+            - http_request.get:
+                url: !lambda |-
+                  return std::string("http://") + id(mr_active_endpoint) + "/printer/objects/query?print_stats&extruder_map_table";
+                capture_response: true
+                max_response_buffer_size: 2048
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (response->status_code != 200) {
+                          id(mr_connection).publish_state("Moonraker HTTP " + std::to_string(response->status_code));
+                          if (id(mr_metadata_pending)) id(mr_previous_state).clear();
+                          id(mr_metadata_pending) = false;
+                          return;
+                        }
+                        bool parsed = json::parse_json(body, [&](JsonObject root) -> bool {
+                          JsonVariant stats = root["result"]["status"]["print_stats"];
+                          if (stats.isNull() || !stats["state"].is<const char*>()) return false;
+                          std::string state = stats["state"] | "";
+                          std::string filename = stats["filename"] | "";
+                          id(mr_connection).publish_state("Erreichbar");
+                          id(mr_print_state).publish_state(state);
+                          id(mr_print_filename).publish_state(filename);
+
+                          const bool active = (state == "printing" || state == "paused");
+                          if (!active || filename.empty()) {
+                            id(mr_metadata_pending) = false;
+                            if (state == "cancelled" || state == "error") {
+                              id(mr_seq_stage) = 0;
+                              id(mr_standby35_deadline_ms0) = 0;
+                              id(mr_standby35_deadline_ms1) = 0;
+                              uint32_t to_min = (uint32_t)std::max(0.0f, id(mr_abort_timeout_min).state);
+                              uint32_t now = millis();
+                              if (to_min == 0) {
+                                id(chitu_stop_chamber)->execute(0);
+                                id(chitu_stop_chamber)->execute(1);
+                                id(mr_abort_deadline_ms0) = 0;
+                                id(mr_abort_deadline_ms1) = 0;
+                                id(mr_bridge_status).publish_state("Druckabbruch: Kammern sofort gestoppt");
+                              } else {
+                                if (id(mr_abort_deadline_ms0) == 0) id(mr_abort_deadline_ms0) = now + to_min * 60000UL;
+                                if (id(mr_abort_deadline_ms1) == 0) id(mr_abort_deadline_ms1) = now + to_min * 60000UL;
+                                id(mr_bridge_status).publish_state("Druckabbruch: Timeout " + std::to_string(to_min) + " min aktiv");
+                              }
+                              id(mr_plan_valid) = false;
+                              id(mr_plan0).publish_state("Abbruch-Timeout");
+                              id(mr_plan1).publish_state("Abbruch-Timeout");
+                              id(mr_estimated_minutes).publish_state(NAN);
+                            } else if (state == "complete" && id(mr_plan_valid) && filename == id(mr_previous_file)) {
+                              id(mr_bridge_status).publish_state("Druck beendet; letzter Plan laeuft weiter");
+                            } else {
+                              id(mr_plan_valid) = false;
+                              id(mr_plan0).publish_state("-");
+                              id(mr_plan1).publish_state("-");
+                              id(mr_estimated_minutes).publish_state(NAN);
+                              id(mr_bridge_status).publish_state("Kein laufender Druckauftrag");
+                            }
+                            id(mr_previous_state) = state;
+                            id(mr_previous_file) = filename;
+                            return true;
+                          }
+
+                          id(mr_abort_deadline_ms0) = 0;
+                          id(mr_abort_deadline_ms1) = 0;
+
+                          const std::string bonus = id(mr_bonus_pair).state;
+                          const std::string th_map_str = id(mr_th_map).state;
+                          const bool bonus_changed = bonus != id(mr_active_bonus);
+                          const bool map_changed = th_map_str != id(mr_active_th_map);
+                          id(mr_active_bonus) = bonus;
+                          id(mr_active_th_map) = th_map_str;
+                          const bool previous_active = (id(mr_previous_state) == "printing" || id(mr_previous_state) == "paused");
+                          const bool resumed_or_new = !previous_active || (id(mr_previous_file) != filename);
+                          id(mr_previous_state) = state;
+                          id(mr_previous_file) = filename;
+
+                          if (resumed_or_new || bonus_changed || map_changed || !id(mr_plan_valid)) {
+                            id(mr_plan_valid) = false;
+                            id(mr_plan0).publish_state("Warte auf Metadaten");
+                            id(mr_plan1).publish_state("Warte auf Metadaten");
+                            id(mr_estimated_minutes).publish_state(NAN);
+                            id(mr_pending_file) = filename;
+                            id(mr_metadata_pending) = true;
+                          }
+                          if (id(mr_metadata_pending)) {
+                            id(mr_bridge_status).publish_state("Lade Dateimetadaten");
+                          } else if (state == "paused") {
+                            id(mr_bridge_status).publish_state("Druck pausiert; bei Fortsetzung neue Zeit");
+                          } else if (id(mr_seq_stage) == 0) {
+                            id(mr_bridge_status).publish_state("Druck laeuft; Chitu aktiv");
+                          }
+                          return true;
+                        });
+                        if (!parsed) {
+                          id(mr_connection).publish_state("Ungueltige Moonraker-Statusantwort");
+                          if (id(mr_metadata_pending)) id(mr_previous_state).clear();
+                          id(mr_metadata_pending) = false;
+                        }
+                    - if:
+                        condition:
+                          lambda: 'return id(mr_metadata_pending);'
+                        then:
+                          - script.execute: mr_metadata
+                          - script.wait: mr_metadata
+                on_error:
+                  then:
+                    - lambda: |-
+                        id(mr_connection).publish_state("Letzte Abfrage fehlgeschlagen");
+          else:
+            - lambda: |-
+                std::string fl = id(mr_flags).state;
+                if (fl.size() >= 1 && fl[0] == '1') {
+                  id(mr_connection).publish_state("Bitte lokale Druckeradresse eintragen");
+                }
+
+  - id: mr_metadata
+    mode: single
+    then:
+      - lambda: 'id(mr_metadata_pending) = false;'
+      - http_request.get:
+          url: !lambda |-
+            std::string out;
+            const char *hex = "0123456789ABCDEF";
+            for (unsigned char c : id(mr_pending_file)) {
+              if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                  (c >= '0' && c <= '9') || c == '-' || c == '_' ||
+                  c == '.' || c == '~' || c == '/') out.push_back(c);
+              else {
+                out.push_back('%'); out.push_back(hex[c >> 4]); out.push_back(hex[c & 15]);
+              }
+            }
+            return std::string("http://") + id(mr_active_endpoint) + "/server/files/metadata?filename=" + out;
+          capture_response: true
+          max_response_buffer_size: 8192
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) {
+                    id(mr_metadata_pending) = true;
+                    id(mr_bridge_status).publish_state("Moonraker Metadaten HTTP " + std::to_string(response->status_code));
+                    return;
+                  }
+                  bool parsed = json::parse_json(body, [&](JsonObject root) -> bool {
+                    JsonObject res = root["result"].as<JsonObject>();
+                    if (res.isNull()) return false;
+
+                    double secs = 0.0;
+                    if (!res["estimated_time"].isNull() && res["estimated_time"].is<double>()) {
+                      secs = res["estimated_time"].as<double>();
+                    }
+                    if (!std::isfinite(secs) || secs <= 0.0) {
+                      id(mr_plan0).publish_state("Keine Druckzeit in Metadaten");
+                      id(mr_plan1).publish_state("Keine Druckzeit in Metadaten");
+                      id(mr_bridge_status).publish_state("estimated_time fehlt oder 0");
+                      return true;
+                    }
+                    if (secs > 7.0 * 86400.0) secs = 7.0 * 86400.0;
+                    int estimate_min = static_cast<int>(std::ceil(secs / 60.0));
+                    if (estimate_min < 1) estimate_min = 1;
+                    if (estimate_min > 5999) estimate_min = 5999;
+                    id(mr_estimated_minutes).publish_state(estimate_min);
+
+                    int bonuses[2] = {0, 0};
+                    char extra;
+                    const std::string bonus = id(mr_active_bonus);
+                    if (sscanf(bonus.c_str(), "%d:%d%c", &bonuses[0], &bonuses[1], &extra) != 2 ||
+                        bonuses[0] < 0 || bonuses[0] > 60 || bonuses[1] < 0 || bonuses[1] > 60) {
+                      id(mr_plan0).publish_state("Ungueltiger Zeitzuschlag");
+                      id(mr_plan1).publish_state("Ungueltiger Zeitzuschlag");
+                      id(mr_bridge_status).publish_state("Bitte Zuschlaege neu speichern");
+                      return true;
+                    }
+
+                    // Toolhead-Zuordnung parsen (z.B. "2:2:1:1" -> T0:K2, T1:K2, T2:K1, T3:K1)
+                    // Wert 1 -> Kammer 1 (Index 0), Wert 2 -> Kammer 2 (Index 1), Wert 0 -> keine Kammer
+                    std::string th_map_str = id(mr_active_th_map);
+                    int th_chamber[4] = {2, 2, 1, 1};
+                    {
+                      int m0, m1, m2, m3;
+                      if (sscanf(th_map_str.c_str(), "%d:%d:%d:%d", &m0, &m1, &m2, &m3) == 4) {
+                        int vals[4] = {m0, m1, m2, m3};
+                        for (int i = 0; i < 4; ++i) {
+                          if (vals[i] == 0 || vals[i] == 1 || vals[i] == 2) th_chamber[i] = vals[i];
+                        }
+                      }
+                    }
+
+                    auto to_upper = [](std::string s) {
+                      for (char &ch : s) {
+                        if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
+                      }
+                      while (!s.empty() && (s.front() == ' ' || s.front() == '"')) s.erase(s.begin());
+                      while (!s.empty() && (s.back() == ' ' || s.back() == '"')) s.pop_back();
+                      return s;
+                    };
+
+                    auto temp_for_mat = [&](const std::string &raw_mat) -> int {
+                      std::string m = to_upper(raw_mat);
+                      if (m.empty()) return 0;
+                      if (m.find("ASA") != std::string::npos || m.find("ABS") != std::string::npos) return 65;
+                      if (m.find("PETG") != std::string::npos || m.find("PET") != std::string::npos) return 55;
+                      if (m.find("PLA") != std::string::npos || m.find("TPU") != std::string::npos || m.find("FLEX") != std::string::npos) return 45;
+                      return 0;
+                    };
+
+                    std::string types = res["filament_type"] | "";
+                    std::vector<std::string> mat_list;
+                    size_t pos = 0;
+                    while (true) {
+                      size_t comma = types.find(';', pos);
+                      if (comma == std::string::npos) {
+                        mat_list.push_back(to_upper(types.substr(pos)));
+                        break;
+                      }
+                      mat_list.push_back(to_upper(types.substr(pos, comma - pos)));
+                      pos = comma + 1;
+                    }
+
+                    JsonArray weights = res["filament_used_mm"].as<JsonArray>();
+                    int targets[2] = {0, 0};
+                    bool unknown[2] = {false, false};
+                    bool used_zone[2] = {false, false};
+                    int active_th_count[2] = {0, 0};
+                    std::string materials[2];
+
+                    auto add_tool_usage = [&](int tool, const std::string &mat) {
+                      int mapped = (tool >= 0 && tool < 4) ? th_chamber[tool] : ((tool % 2) + 1);
+                      if (mapped != 1 && mapped != 2) return;
+                      int z = mapped - 1;
+                      used_zone[z] = true;
+                      active_th_count[z]++;
+                      int t = temp_for_mat(mat);
+
+                      if (!materials[z].empty()) materials[z] += " / ";
+                      materials[z] += "T" + std::to_string(tool) + ":" + (mat.empty() ? "?" : mat);
+
+                      if (t <= 0) {
+                        unknown[z] = true;
+                      } else if (active_th_count[z] == 1) {
+                        // Einzelner Toolhead in dieser Kammer gibt Temperatur direkt vor
+                        targets[z] = t;
+                      } else if (targets[z] == 0 || t < targets[z]) {
+                        // Mehrere aktive Toolheads in derselben Kammer: kuehleres Material hat Vorrang
+                        targets[z] = t;
+                      }
+                    };
+
+                    if (!weights.isNull() && weights.size() > 0) {
+                      size_t count = std::min<size_t>(weights.size(), 32);
+                      for (size_t tool = 0; tool < count; ++tool) {
+                        double used = 0.0;
+                        if (weights[tool].is<double>()) used = weights[tool].as<double>();
+                        else if (weights[tool].is<long>()) used = (double)weights[tool].as<long>();
+                        if (!std::isfinite(used) || used <= 0.0) continue;
+                        std::string mat = (tool < mat_list.size()) ? mat_list[tool] : "";
+                        add_tool_usage((int)tool, mat);
+                      }
+                    } else if (!mat_list.empty()) {
+                      for (size_t idx = 0; idx < mat_list.size() && idx < 32; ++idx) {
+                        const std::string &mat = mat_list[idx];
+                        if (mat.empty()) continue;
+                        add_tool_usage((int)idx, mat);
+                      }
+                    }
+
+                    bool has0 = (used_zone[0] && !unknown[0] && targets[0] > 0);
+                    bool has1 = (used_zone[1] && !unknown[1] && targets[1] > 0);
+
+                    int cmd_mins[2] = {0, 0};
+                    int base_mins[2] = {0, 0};
+                    bool standby35[2] = {false, false};
+                    std::string start_key = id(mr_pending_file) + "|" + bonus + "|" + th_map_str + "|" + std::to_string(estimate_min) + "|" + id(mr_print_state).state;
+
+                    // Wenn genau eine Kammer belegt ist, laeuft die andere Kammer 30 min bei 35 C
+                    if (has0 != has1) {
+                      int other_z = has0 ? 1 : 0;
+                      if (!unknown[other_z]) {
+                        standby35[other_z] = true;
+                        targets[other_z] = 35;
+                        base_mins[other_z] = 30;
+                        cmd_mins[other_z] = 30;
+                      }
+                    }
+
+                    for (int z = 0; z < 2; ++z) {
+                      std::string plan;
+                      if (unknown[z]) {
+                        plan = "Material/Profil unbekannt: " + materials[z];
+                      } else if (standby35[z]) {
+                        plan = "Standby 35 C / 30 min (M6050 T30)";
+                        start_key += "|K" + std::to_string(z) + ":35:30";
+                      } else if (!used_zone[z]) {
+                        plan = "Nicht verwendet";
+                      } else {
+                        base_mins[z] = std::min(5999, estimate_min + bonuses[z]);
+                        cmd_mins[z] = std::min(5999, base_mins[z] + bonuses[z]);
+                        plan = materials[z] + " | " + std::to_string(targets[z]) + " C | " + std::to_string(base_mins[z]) + " min (M6050 T" + std::to_string(cmd_mins[z]) + ")";
+                        start_key += "|K" + std::to_string(z) + ":" + std::to_string(targets[z]) + ":" + std::to_string(cmd_mins[z]);
+                      }
+                      if (z == 0) id(mr_plan0).publish_state(plan);
+                      else id(mr_plan1).publish_state(plan);
+                    }
+
+                    if (id(mr_print_state).state == "printing" && start_key != id(mr_last_started_key)) {
+                      bool run0 = has0 || standby35[0];
+                      bool run1 = has1 || standby35[1];
+
+                      if (run0 || run1) {
+                        id(mr_last_started_key) = start_key;
+                        uint32_t now_ms = millis();
+                        id(mr_standby35_deadline_ms0) = standby35[0] ? (now_ms + 30UL * 60000UL) : 0;
+                        id(mr_standby35_deadline_ms1) = standby35[1] ? (now_ms + 30UL * 60000UL) : 0;
+                        id(mr_schedule_sequence)->execute(
+                          run0, targets[0], cmd_mins[0],
+                          run1, targets[1], cmd_mins[1]
+                        );
+                      } else {
+                        id(mr_bridge_status).publish_state("Keine aktive Kammer zu starten");
+                      }
+                    } else if (id(mr_print_state).state == "paused") {
+                      id(mr_bridge_status).publish_state("Druck pausiert; bei Fortsetzung neue Zeit");
+                    } else {
+                      id(mr_bridge_status).publish_state("Plan aktiv");
+                    }
+
+                    id(mr_plan_valid) = true;
+                    return true;
+                  });
+                  if (!parsed) {
+                    id(mr_metadata_pending) = true;
+                    id(mr_plan_valid) = false;
+                    id(mr_estimated_minutes).publish_state(NAN);
+                    id(mr_bridge_status).publish_state("Ungueltige Metadaten; erneute Abfrage");
+                  }
+          on_error:
+            then:
+              - lambda: |-
+                  id(mr_metadata_pending) = true;
+                  id(mr_bridge_status).publish_state("Metadaten nicht erreichbar; erneute Abfrage");
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          id(mr_step_sequence)->execute();
+  - interval: 5s
+    then:
+      - lambda: |-
+          id(mr_check_abort_timeouts)->execute();
+          bool wifi_now = wifi::global_wifi_component != nullptr && wifi::global_wifi_component->is_connected();
+          if (!wifi_now) {
+            id(mr_connection).publish_state("WLAN nicht verbunden");
+            id(mr_was_wifi_connected) = false;
+            return;
+          }
+          uint32_t now = millis();
+          if (id(mr_last_poll_ms) == 0 || (uint32_t)(now - id(mr_last_poll_ms)) >= 5000UL) {
+            id(mr_last_poll_ms) = now;
+            if (!id(mr_poll)->is_running()) id(mr_poll)->execute();
+          }

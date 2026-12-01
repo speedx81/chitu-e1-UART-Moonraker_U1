@@ -1,0 +1,76 @@
+:root{color-scheme:dark}
+#chitu-app, #chitu-app *{box-sizing:border-box}
+#chitu-app{position:fixed;inset:0;z-index:999999;overflow:auto;background:#10171f;color:#e8f3ff;font-family:Inter,'Segoe UI',system-ui,-apple-system,sans-serif;--line:#374c60;--muted:#a1b5c9;--blue:#068cff;--red:#ed716b;--panel:#263646;--panel2:#1e2a37;--green:#74d2af}
+#chitu-app .shell{width:min(940px,100%);min-height:100vh;margin:0 auto;padding:26px 20px 32px}
+#chitu-app .hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 2px 22px}
+#chitu-app .hdr .brand{font-size:20px;font-weight:800;letter-spacing:.06em}
+#chitu-app .hdr small{font-size:11px;letter-spacing:.18em;display:block;color:var(--muted);margin-top:3px}
+#chitu-app .online{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+#chitu-app .dot{width:9px;height:9px;border-radius:50%;background:#7a8692;display:inline-block}
+#chitu-app .dot.good{background:var(--green);box-shadow:0 0 0 3px #74d2af21}
+#chitu-app .shell-card{overflow:hidden;border-radius:18px;background:linear-gradient(160deg,#30475e 0%,#233244 58%,#202d3b 100%);border:1px solid #52657a;box-shadow:0 18px 50px #0005}
+#chitu-app .tabbar{display:flex;padding:8px;gap:8px;background:#192533;border-bottom:1px solid var(--line)}
+#chitu-app .tab{flex:1;border:1px solid #324a64;background:#273a50;border-radius:10px;padding:15px 10px;color:#a6c0d9;font-size:17px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:11px}
+#chitu-app .tab.selected{background:linear-gradient(145deg,#006ede,#008cfb);color:white;border-color:#49b9ff;box-shadow:inset 0 0 0 1px #81bfff}
+#chitu-app .tab .mini{display:inline-grid;place-items:center;border:2px solid currentColor;border-radius:4px;width:19px;height:22px;font-size:13px}
+#chitu-app .body{padding:26px 24px 22px}
+#chitu-app .zone-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px;margin-bottom:18px}
+#chitu-app .pill{display:inline-block;border-radius:100px;border:1px solid #637587;padding:7px 11px;background:#223144;color:#b8c9da;font-size:12px}
+#chitu-app .pill.active{color:#b6f7dd;border-color:#398c6e;background:#1e4840}
+#chitu-app .metrics{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#chitu-app .metric{min-height:145px;border-radius:12px;background:linear-gradient(155deg,#1b2936,#1c2b3b);border:1px solid #495f76;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+#chitu-app .metric .k{font-size:13px;font-weight:600;letter-spacing:.04em;color:#a7bed5;display:flex;align-items:center;gap:7px}
+#chitu-app .metric .v{font-size:44px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+#chitu-app .metric .v .unit{font-size:17px;font-weight:550;color:#b7cce0;margin-left:4px}
+#chitu-app .metric .blue{color:#56a9ff}.metric .red{color:#f4988f}
+#chitu-app .readings{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+#chitu-app .reading{flex:1;min-width:145px;background:#2b4055;border:1px solid #526b84;border-radius:9px;padding:13px 15px}
+#chitu-app .reading label{display:block;color:#b8c8db;font-size:12px;margin-bottom:7px}
+#chitu-app .reading b{font-size:24px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#chitu-app .info{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#a9bfce;font-size:12px;margin-top:17px;flex-wrap:wrap}
+#chitu-app .info b{color:#e7f5ff;font-size:13px;font-weight:600}
+#chitu-app .panel{margin-top:18px;background:#1a2936;border:1px solid #354c61;border-radius:12px;padding:19px}
+#chitu-app .panel h3{font-size:15px;margin:0 0 5px}#chitu-app .panel p{color:#9ab2c7;font-size:12px;margin:0 0 15px}
+#chitu-app .formgrid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+#chitu-app .formgroup label{display:block;color:#b5c6d6;font-size:12px;margin-bottom:7px}
+#chitu-app input, #chitu-app select{width:100%;border:1px solid #64788b;border-radius:8px;background:#142331;color:#f0f6ff;padding:11px 10px;font-size:16px}
+#chitu-app input[type="checkbox"]{width:auto;transform:scale(1.15)}
+#chitu-app button.action{border:1px solid #4b93c5;border-radius:8px;background:#134d7c;color:#eef8ff;font-size:13px;font-weight:700;padding:12px 16px;min-height:43px;cursor:pointer}
+#chitu-app button.action:hover{background:#17649c}
+#chitu-app button.action:disabled{opacity:.45;cursor:not-allowed}
+#chitu-app .subtle{font-size:11px;color:#8ba0b5;line-height:1.5;margin:12px 0 0}
+#chitu-app .footer{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px;color:#88a0b4;font-size:12px}
+#chitu-app .footer button{border:0;color:#77bfff;background:none;text-decoration:underline;cursor:pointer;font-size:12px}
+#chitu-app .err{color:#ffb9a8;font-size:12px;margin-top:9px;min-height:18px}
+@media(max-width:640px){#chitu-app .shell{padding:12px 10px 22px}#chitu-app .body{padding:18px 12px}#chitu-app .metrics{gap:8px}#chitu-app .metric{min-height:128px;padding:14px 11px}#chitu-app .metric .v{font-size:35px}#chitu-app .formgrid{grid-template-columns:1fr 1fr}#chitu-app button.action{grid-column:1/-1}#chitu-app .tab{font-size:14px;padding:11px 5px}}
+#chitu-app .mr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+#chitu-app .mr-grid>div{background:#25384a;border:1px solid #48647c;border-radius:9px;padding:12px;min-width:0}
+#chitu-app .mr-grid span{display:block;font-size:12px;color:#9fb9d2;margin-bottom:5px}
+#chitu-app .mr-grid b{display:block;font-size:15px;overflow-wrap:anywhere}
+#chitu-app .mr-file{background:#1d3040;color:#bfcee0;padding:10px;border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+#chitu-app .stop-test-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+#chitu-app .stop-test-controls .action{grid-column:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 5px;background:#25384a;border-color:#526b84}
+#chitu-app .stop-test-controls .action span{font-size:25px;line-height:1.2}
+#chitu-app .stop-test-controls .action small{font-size:11px}
+#chitu-app .stop-test-controls .stop-primary{background:#713c40;border-color:#ad6467}
+#chitu-app .stop-test-controls .action:hover:not(:disabled){filter:brightness(1.2)}
+#chitu-app [hidden]{display:none!important}
+#chitu-app .page-nav{display:flex;gap:8px;margin-bottom:16px}
+#chitu-app .page-nav .action{flex:1;background:#263646;border-color:#526b84}
+#chitu-app .page-nav .selected{background:#134d7c;border-color:#49b9ff}
+#chitu-app .connection-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(100px,1fr);gap:12px;margin:18px 0}
+#chitu-app .settings-actions{display:flex;gap:10px;flex-wrap:wrap}
+#chitu-app .settings-actions button{flex:1}
+#chitu-app .reading.editable{cursor:pointer;transition:border-color .15s,background .15s}
+#chitu-app .reading.editable:hover{border-color:#49b9ff;background:#324b64}
+#chitu-app .reading-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#chitu-app .reading-ist{font-size:13px;color:#a7bed5;font-variant-numeric:tabular-nums}
+#chitu-app input.inline-edit{margin-top:4px;padding:6px 8px;font-size:18px;font-weight:700;background:#142331;border:1px solid #49b9ff;border-radius:6px;color:#f0f6ff}
+#chitu-app .stop-test-controls button.btn-green{background:#1b6e43;border-color:#4cd18a;color:#eafff3}
+#chitu-app .stop-test-controls button.btn-yellow{background:#b8860b;border-color:#facc15;color:#fffbeb}
+#chitu-app .uart-cmd-bar{display:flex;gap:10px;margin-top:12px;align-items:stretch}
+#chitu-app .uart-cmd-bar input{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:14px}
+#chitu-app .uart-cmd-bar button.action{white-space:nowrap}
+#chitu-app .toolhead-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+@media(max-width:720px){#chitu-app .toolhead-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#chitu-app .uart-cmd-bar{flex-direction:column}}
