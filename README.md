@@ -420,6 +420,11 @@ Unter Einstellungen ist die Adresse des Snapmaker U1 einzutragen. Grundsätzlich
 
 Die hochgeladene *chitu_ui.js* ist noch ungetested, ich habe sie noch kurz durch die KI für Englisch u. Deutsch anpassen lassen. Falls es Probleme gibt bitte die getestete *chitu_ui -Deutsch.js* verwenden.  
 
+## Netzwerk Sicherheit
+  
+Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben - das sollte sich jeder mal selbst überlegen. Ich habe dem ESP32 eine feste IP via Fritz.box vergeben u. den Internetzugriff gesperrt. Wie bereits geschrieben kann der ESP32 mit einem Webpasswort geschützt werden. Solange er das nicht ist können die Befehle auch in die Adressezeile eingetragen werden. Das sind keine echten Webhooks. Die kann man sicherlich auch per Builder nachrüsten, aber auch die "unechten Webhooks" könnte man ggf. für andere Drucker als den U1 per Startscript nutzen.   
+
+
 # ToDo
 ## Englisch Version testen
 
