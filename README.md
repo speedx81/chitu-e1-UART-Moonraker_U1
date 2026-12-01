@@ -284,5 +284,12 @@ $_TARGETNAME configure -event reset-start {
 	adapter speed 2000
 }
 ```
-## Optionales Terminal
-![Putty]("Screenshot202026-12-020112254.png")
+## Optionales Terminal  
+  
+Eigentlich wird der FTDI nicht benötigt - sweidinger hatte diesen als weiteren Programmier Adapter verwendet, bei mir kam es bei ~5% write immer zum Abbruch. Ich habe ihn dann nur noch parallel zum Raspberry als Terminal Adapter mit Putty als Software verwendet. Das war während der Entwicklung hilfreich. Die UART Befehle lassen sich dann einfach eintippen u. die Rückmeldung kommt prompt. 
+  
+![Putty](Screenshot%202026-12-01%20112230.png) ![Putty](Screenshot%202026-12-01%20112239.png) ![Putty](Screenshot%202026-12-01%20112254.png)
+
+
+## Verkabeln u. Platinenbelegung  
+
