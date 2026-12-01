@@ -426,7 +426,7 @@ Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben -
 
 ![Fritzbox](images/fritz.png) 
 
-# ToDo
+# ToDo maybay later...
 ## Englische Version testen
 
 ## Projektdokumentation
