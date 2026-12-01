@@ -395,7 +395,7 @@ Dann installieren:
   
 ESP32-S3 mit USB einstecken u. dem Builder via Win11 den Zugriff erlauben:
   
-![9 ESPhomeBuilder](images9espbuilder.png) 
+![9 ESPhomeBuilder](images/9espbuilder.png) 
 
 Es öffnet sich dann ein Terminalfenster - wie man hier sieht habe ich mich mit einem ESP32-C3 vergriffen...
   
