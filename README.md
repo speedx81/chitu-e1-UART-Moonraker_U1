@@ -39,9 +39,9 @@ Ausgangsbasis: Originaler Chitu-E1 mit **OEM-Firmware 1.2.0.**
 
 **Hardware**
 
-- ESP32-S3 Super-mini *(sicherlich gehen auch andere, dazu müsst ihr ggf. ESPhome selber compilieren)*
+- ESP32-S3 Super-mini *(sicherlich gehen auch andere, dazu muss ggf. ESPhome passend compiliert werden)*
 - Raspberry Pi 3b als Programmiergerät *(ST-Link u. andere Pi sollten auch gehen)*
-- optional FTDI-Adapter als UART Terminal *(Wichtig prüfen ob euer Adapter mit 3,3V Pegel arbeitet, 5V könnte den ESP32 zerstören)* 
+- optional FTDI-Adapter als UART Terminal *(Wichtig prüfen der Adapter mit 3,3V Pegel arbeitet, 5V könnte den STM32 zerstören)* 
 
 ## Befehlsübersicht der UART Erweiterung am STM32 (chitu-e1 Mainboard)
 |Befehl | Vollständige Syntax | Funktion |
@@ -319,7 +319,7 @@ Später komme ich zum ESP32 der das chitu Mainboard steuert, da ich hier schon �
 Die Gegenseite habe ich an dem EXT Anschluß hergestellt, der die parallele UART-Verbindung zur Stiftleiste ist:
 ![Mainboard EXT](images/chitu_Mainboard_ext.png)  
 
-Hier mit gestecken JST Stecker. 
+Hier mit gestecken JST Stecker. Den Supermini habe ich einfach mit Kabelbinder an freier Stelle befestigt. Sicherlich lässt sich dafür noch ein Halter ausdrucken...
 ![Mainboard EXT JAST](images/JST_Supermini.png)  
 
 **Belegung**
@@ -352,7 +352,7 @@ ESP32-S3 Supermini:
 | 5V | 4 | rote Leitung | 5V |
 
 ## Mod-Firmware flashen
-Nach den Anschlußarbeiten muss sich die Mod-Firmware natürlich auf dem Raspberry befinden - per SSH wird der Flashvorgang gestartet, [user] Verzeichnis 2x im Befehl anpassen! *Hier wird bewusst der Bootloader unangetastet, die Mod-Firmware ist also nur ein Teil der Firmware, ein umbenennen in update.GZH u. per USB klappt nicht!*:
+Nach den Anschlußarbeiten muss sich die Mod-Firmware natürlich auf dem Raspberry befinden - per SSH wird der Flashvorgang gestartet, [user] Verzeichnis 2x im Befehl anpassen! *Hier wird bewusst der Bootloader unangetastet, die Mod-Firmware ist also nur ein Teil der Hersteller-Firmware, ein umbenennen in update.GZH u. per USB klappt nicht!*:
   
 ```
 sudo openocd -c "adapter driver linuxgpiod" -f interface/raspberrypi-gpio-connector.cfg -c "transport select swd" -f target/stm32f4x.cfg -c "adapter gpio srst -chip 0 25 -active-low" -c "reset_config srst_only srst_nogate connect_assert_srst" -c "init" -c "reset halt" -c "flash write_image erase /home/[user]/chitu/E1_v1_2_0_UART_Mod_Final.bin 0x08000000" -c "verify_image /home/[user]/chitu/E1_v1_2_0_UART_Mod_Final.bin 0x08000000" -c "shutdown"
@@ -401,7 +401,7 @@ Es öffnet sich dann ein Terminalfenster - wie man hier sieht habe ich mich mit 
   
 ![10 ESPhomeBuilder](images/10espbuilder.png) 
   
-Wenn man denn aber einen ESP32-S3 nimmt, dann funktioniert das u. man kann auf die Weboberfläche des ESP32 zugreifen. Die Oberfläche ist dem Touchscreen nachempfunden. Die Anzeige bzw. die Wertaktualisierung ist bewusst träge konzipiert, das soll verhindern das es zu sog. Race Conditions kommt. Jeder Befehl ist entprellt. Bei jeder Eingabe wird nach absetzen des UART Befehl die Ansicht aktualisiert. Die Aktuallisierungszeit kann unter Einstellungen geändert werden, 15s sind voreingestellt. Zusätzlich gibt es noch einen Aktualisierungsbutton. Mit einem Snapmaker U1 funktioniert der vollständig automatische Start per auslesen der Moonraker Api bislang erwartungsgemäß. In den Einstellungen kann ein Tool-Material-Mapping vorgenommen werden, das kühlere Material in der Kammer setzt die Temperatur bzw. hat Vorrang. *Einschrändkung:* Wenn der Snapmaker U1 nur ein Filament benutzt, dann wird für dieses Filament die Kammer geheizt, d.h. der Benutzer muss trotzdem mitdenken! Wenn eine Kammer gar nicht durch den Snapmaker U1 benutzt wird, dann wird sie trotzdem für 30min auf 35° geheizt.:  
+Wenn man denn aber einen ESP32-S3 nimmt, dann funktioniert das u. man kann auf die Weboberfläche des ESP32 zugreifen. Die Oberfläche ist dem Touchscreen nachempfunden. Die Anzeige bzw. die Wertaktualisierung ist bewusst träge konzipiert, das soll verhindern das es zu sog. Race Conditions kommt. Jeder Befehl ist entprellt. Bei jeder Eingabe wird nach absetzen des UART Befehl die Ansicht aktualisiert. Die Aktuallisierungszeit kann unter Einstellungen geändert werden, 15s sind voreingestellt. Zusätzlich gibt es noch einen Aktualisieerungsbutton. Mit einem Snapmaker U1 funktioniert der vollständig automatische Start per auslesen der Moonraker Api bislang erwartungsgemäß. In den Einstellungen kann ein Tool-Material-Mapping vorgenommen werden, das kühlere Material in der Kammer setzt die Temperatur bzw. hat Vorrang. *Einschrändkung:* Wenn der Snapmaker U1 nur ein Filament benutzt, dann wird für dieses Filament die Kammer geheizt, d.h. der Benutzer muss trotzdem mitdenken! Brände erwarte ich dennoch nicht, jedoch könnten die Eigenschaften eines "kühleren Material" unter einer zu hohen Trocknungstemperatur leiden. Wenn eine Kammer gar nicht durch den Snapmaker U1 benutzt wird, dann wird sie trotzdem für 30min auf 35° geheizt.:  
   
 ![1 ESPhome chitu](images/Screenshot%202026-12-01%20155715.png) 
   
@@ -410,19 +410,19 @@ Die maximale Laufzeit ist wie die OEM Laufzeit 4Tage 3h 59min - ungetested ist, 
   
 ![1 ESPhome chitu](images/Screenshot%202026-12-01%20155724.png) 
 
-Ich habe ein kleines UART Terminal integriert - hier kann ähnlich wie mit FTDI Adapter u. Putty UART Befehl abgesetzt und gelesen werden: 
+Ich habe ein kleines UART Terminal integriert - hier können ähnlich wie mit FTDI Adapter u. Putty UART Befehle abgesetzt und gelesen werden: 
 	
 ![1 ESPhome chitu](images/Screenshot%202026-12-01%20155729.png) 
   
-Unter Einstellungen ist die Adresse des Snapmaker U1 einzutragen. Grundsätzlich sollte der ESP32 auch mit anderen Moonraker Druckern laufen, die Besonderheit hier ist die Zurodnung der Toolheads pro Kammer. Diese Kann man hier nach beliebem dem Toolhead bzw. Feeder zuordnen. Da der chitu bei mir auf der rechten Seite steht, sind bei mir Kammer 1 u. 2 vertauscht. Der Abbruchtimer ist die Nachlaufzeit/Timeout für den chitu, falls der Druck abgebrochen wird oder der Drucker mit einem Error-Abstürzt. Die Kammerverzögerung ist die Entprellzeit zwischen den UART Befehlen. Für nicht kompatibele Moonraker Drucker kann man sich grundsätzlich die Mühe machen u. die ESPhome Firmware komplett anpassen oder man schaltet den "Automatismus" einfach aus. 
+Unter Einstellungen ist die Adresse des Snapmaker U1 / Moonraker einzutragen. Grundsätzlich sollte der ESP32 auch mit anderen Klipper / Moonraker Druckern laufen, die Besonderheit hier ist die Zurodnung der Toolheads pro Kammer. Diese Kann man hier nach beliebem dem Toolhead bzw. Feeder zuordnen. Da der chitu bei mir auf der rechten Seite steht, sind bei mir Kammer 1 u. 2 vertauscht. Der Abbruchtimer ist die Nachlaufzeit / Timeout für den chitu, falls der Druck abgebrochen wird oder der Drucker mit einem Error abstürzt. Die Kammerverzögerung ist die Entprellzeit zwischen den UART Befehlen. Für nicht kompatibele Moonraker Drucker kann man sich grundsätzlich die Mühe machen u. die ESPhome Firmware komplett anpassen oder man schaltet den "Automatismus" einfach aus. 
    
 ![1 ESPhome chitu](images/Screenshot%202026-12-01%20155739.png) 
 
-Die hochgeladene *chitu_ui.js* ist noch ungetested, ich habe sie noch kurz durch die KI für Englisch u. Deutsch anpassen lassen. Falls es Probleme gibt bitte die getestete *chitu_ui -Deutsch.js* verwenden.  
+Die hochgeladene *chitu_ui.js* ist noch ungetested, ich habe sie noch kurz durch die KI für Englisch u. Deutsch anpassen lassen. Falls es Probleme gibt, die letzte  getestete *chitu_ui -Deutsch.js* verwenden.  
 
 ## Netzwerk Sicherheit
   
-Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben - das sollte sich jeder mal selbst überlegen. Ich habe dem ESP32 eine feste IP via Fritz.box vergeben u. den Internetzugriff gesperrt. Wie bereits geschrieben kann der ESP32 mit einem Webpasswort geschützt werden. Solange er das nicht ist können die Befehle auch in die Adressezeile eingetragen werden. Das sind keine echten Webhooks. Die kann man sicherlich auch per Builder nachrüsten, aber auch die ["unechten Webhooks"](Browser.odt) könnte man ggf. für andere Drucker als den U1 per Startscript nutzen.   
+Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben. Ich habe dem ESP32 eine feste IP via Fritz.box vergeben u. den Internetzugriff gesperrt. Wie bereits geschrieben kann der ESP32 mit einem Webpasswort geschützt werden. Solange er das nicht ist können die Befehle auch in die Adressezeile eingetragen werden. Das sind keine echten Webhooks. Die kann man sicherlich auch per Builder nachrüsten, aber auch die ["unechten Webhooks"](Browser.odt) könnte man ggf. für andere Drucker als den U1 per Startscript nutzen.   
 
 ![Fritzbox](images/fritz.png) 
 
