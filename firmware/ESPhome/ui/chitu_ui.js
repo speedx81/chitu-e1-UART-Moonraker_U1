@@ -47,6 +47,11 @@ const I18N={
     uartSummary:'UART Protocol & Terminal (last 20 messages)',
     uartPlaceholder:'Send UART command to ESP32, e.g. M6050 P0 I65 T120 or M105',
     uartSend:'Send',
+    uartDownload:'Download Log (.txt)',
+    uartClear:'Clear Log',
+    uartDownloading:(p,tot)=>`Loading log (${p}/${tot}) …`,
+    uartDownloaded:(bytes)=>`UART log downloaded (${bytes} bytes).`,
+    uartCleared:'Session UART log cleared.',
     settingsHeading:'Printer Connection & Automation · Moonraker',
     settingsDesc:'IP address of the printer or local hostname, not the address of the Chitu.',
     hostLabel:'Printer IP / Hostname',
@@ -149,6 +154,11 @@ const I18N={
     uartSummary:'UART-Protokoll & Terminal (letzte 20 Telegramme)',
     uartPlaceholder:'UART-Befehl an ESP32 senden, z. B. M6050 P0 I65 T120 oder M105',
     uartSend:'Senden',
+    uartDownload:'Log herunterladen (.txt)',
+    uartClear:'Log leeren',
+    uartDownloading:(p,tot)=>`Lade Log (${p}/${tot}) …`,
+    uartDownloaded:(bytes)=>`UART-Log heruntergeladen (${bytes} Bytes).`,
+    uartCleared:'Session-UART-Log geleert.',
     settingsHeading:'Druckerverbindung & Automatik · Moonraker',
     settingsDesc:'IP-Adresse des Druckers oder lokaler Hostname, nicht die Adresse des Chitu.',
     hostLabel:'Drucker-IP / Hostname',
@@ -265,6 +275,8 @@ if(!document.getElementById(APP_ID)){
       <div class="uart-cmd-bar">
         <input id="uart-cmd-input" type="text" placeholder="Send UART command to ESP32, e.g. M6050 P0 I65 T120 or M105" autocomplete="off" spellcheck="false">
         <button type="button" class="action" id="uart-cmd-send">Send</button>
+        <button type="button" class="action" id="uart-log-download">Download Log (.txt)</button>
+        <button type="button" class="action" id="uart-log-clear">Clear Log</button>
       </div>
       <div id="uart-cmd-feedback" class="err" role="status" aria-live="polite"></div>
     </details>
@@ -406,6 +418,8 @@ if(!document.getElementById(APP_ID)){
     $('lbl-uart-summary').textContent=t.uartSummary;
     $('uart-cmd-input').placeholder=t.uartPlaceholder;
     $('uart-cmd-send').textContent=t.uartSend;
+    $('uart-log-download').textContent=t.uartDownload;
+    $('uart-log-clear').textContent=t.uartClear;
 
     $('lbl-lang-heading').textContent=t.langSectionHeading;
     $('lbl-lang-desc').textContent=t.langSectionDesc;
@@ -819,6 +833,58 @@ if(!document.getElementById(APP_ID)){
   }
   $('uart-cmd-send').addEventListener('click',sendFreeUartCommand);
   $('uart-cmd-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendFreeUartCommand();}});
+
+  async function downloadFullUartLog(){
+    const t=T();
+    const btn=$('uart-log-download');
+    btn.disabled=true;
+    try{
+      $('uart-cmd-feedback').textContent=t.uartDownloading(1,'?');
+      await settingsPost(url('number','UART Log Seite')+'/set?value=0');
+      await settingsPost(url('button','UART Log Chunk laden')+'/press');
+      const infoRes=await fetch(url('text_sensor','UART Log Info'));
+      const infoJson=await infoRes.json();
+      const parts=String(infoJson.value||'0:1').split(':');
+      const totalBytes=parseInt(parts[0],10)||0;
+      const totalPages=Math.max(1,parseInt(parts[1],10)||1);
+      let fullText='';
+      for(let p=0;p<totalPages;p++){
+        $('uart-cmd-feedback').textContent=t.uartDownloading(p+1,totalPages);
+        if(p>0){
+          await settingsPost(url('number','UART Log Seite')+'/set?value='+p);
+          await settingsPost(url('button','UART Log Chunk laden')+'/press');
+        }
+        const chunkRes=await fetch(url('text_sensor','UART Log Chunk'));
+        const chunkJson=await chunkRes.json();
+        fullText+=(chunkJson.value||'');
+      }
+      const now=new Date();
+      const pad=n=>String(n).padStart(2,'0');
+      const fname=`chitu_uart_log_${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}.txt`;
+      const blob=new Blob([fullText],{type:'text/plain;charset=utf-8'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=fname;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+      $('uart-cmd-feedback').textContent=t.uartDownloaded(fullText.length||totalBytes);
+    }catch(e){
+      $('uart-cmd-feedback').textContent=t.sendCmdErr(e.message);
+    }finally{
+      btn.disabled=false;
+    }
+  }
+  $('uart-log-download').addEventListener('click',downloadFullUartLog);
+  $('uart-log-clear').addEventListener('click',async()=>{
+    const t=T();
+    try{
+      await settingsPost(url('button','UART Log leeren')+'/press');
+      $('uart-cmd-feedback').textContent=t.uartCleared;
+    }catch(e){
+      $('uart-cmd-feedback').textContent=t.sendCmdErr(e.message);
+    }
+  });
 
   $('refresh').addEventListener('click',()=>{advanceIstTimeOnPoll();connect();$('stamp').textContent=T().streamReconnecting;});
   $('refresh-top').addEventListener('click',()=> $('refresh').click());
