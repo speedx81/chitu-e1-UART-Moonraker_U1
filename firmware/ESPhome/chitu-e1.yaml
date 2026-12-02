@@ -59,8 +59,28 @@ uart:
           while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
           if (line.empty()) return;
           if (line.size() > 120) line.resize(120);
+          uint32_t ms = millis();
+          char ts_buf[24];
+          snprintf(ts_buf, sizeof(ts_buf), "[%lu.%03lus] ", (unsigned long)(ms / 1000UL), (unsigned long)(ms % 1000UL));
+          std::string tagged = std::string(ts_buf) + (direction == uart::UART_DIRECTION_TX ? "TX " : "RX ") + line;
+
+          // 1) Vollstaendiges Session-Log im RAM (bis ~32 KB FIFO, ab Boot bis Abschalten)
+          auto &full = id(uart_session_log);
+          if (id(uart_clear_req)) {
+            full.clear();
+            id(uart_clear_req) = false;
+          }
+          full += tagged + "\n";
+          const size_t MAX_SESSION_BYTES = 32768;
+          if (full.size() > MAX_SESSION_BYTES) {
+            size_t cut = full.find('\n', full.size() - MAX_SESSION_BYTES);
+            if (cut != std::string::npos) full.erase(0, cut + 1);
+            else full.erase(0, full.size() - MAX_SESSION_BYTES);
+          }
+
+          // 2) Live-Terminal (letzte 20 Zeilen)
           static std::vector<std::string> history;
-          history.push_back(std::string(direction == uart::UART_DIRECTION_TX ? "TX " : "RX ") + line);
+          history.push_back(tagged);
           if (history.size() > 20) history.erase(history.begin());
           std::string log;
           for (const auto &entry : history) { if (!log.empty()) log += "\n"; log += entry; }
@@ -121,6 +141,14 @@ globals:
     type: uint32_t
     restore_value: false
     initial_value: '0'
+  - id: uart_session_log
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: uart_clear_req
+    type: bool
+    restore_value: false
+    initial_value: 'false'
 
 script:
   - id: chitu_poll
@@ -220,6 +248,16 @@ number:
     initial_value: 60
     optimistic: true
     restore_value: true
+  - platform: template
+    name: "UART Log Seite"
+    id: uart_log_page
+    internal: true
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    optimistic: true
+    restore_value: false
 
 button:
   - platform: template
@@ -297,10 +335,40 @@ button:
             if (cmd.back() != '\n') cmd.push_back('\n');
             id(chitu_uart).write_array((const uint8_t *)cmd.data(), cmd.size());
           }
+  - platform: template
+    name: "UART Log Chunk laden"
+    id: uart_log_fetch
+    internal: true
+    on_press:
+      - lambda: |-
+          const size_t CHUNK_SIZE = 900;
+          const auto &full = id(uart_session_log);
+          size_t total = full.size();
+          size_t pages = (total == 0) ? 1 : ((total + CHUNK_SIZE - 1) / CHUNK_SIZE);
+          size_t page = (size_t)std::max(0.0f, id(uart_log_page).state);
+          id(uart_log_info).publish_state(std::to_string(total) + ":" + std::to_string(pages));
+          if (page * CHUNK_SIZE >= total) {
+            id(uart_log_chunk).publish_state("");
+          } else {
+            id(uart_log_chunk).publish_state(full.substr(page * CHUNK_SIZE, CHUNK_SIZE));
+          }
+  - platform: template
+    name: "UART Log leeren"
+    id: uart_log_clear
+    internal: true
+    on_press:
+      - lambda: |-
+          id(uart_session_log).clear();
+          id(uart_log_info).publish_state("0:1");
+          id(uart_log_chunk).publish_state("");
 interval:
   - interval: 1s
     then:
       - lambda: |-
+          // UART-Bus-Verriegelung: Kein Polling waehrend aktiver Schaltsequenz oder Start/Stopp-Befehl
+          if (id(mr_seq_stage) > 0 || id(chitu_start_chamber)->is_running() || id(chitu_stop_chamber)->is_running()) {
+            return;
+          }
           uint32_t now = millis();
           uint32_t iv_ms = (uint32_t)std::max(3.0f, id(poll_interval_s).state) * 1000UL;
           if (id(last_poll_ms) == 0 || (uint32_t)(now - id(last_poll_ms)) >= iv_ms) {
@@ -402,6 +470,17 @@ text_sensor:
     internal: true
     update_interval: never
     
+  - platform: template
+    name: "UART Log Chunk"
+    id: uart_log_chunk
+    internal: true
+    update_interval: never
+  - platform: template
+    name: "UART Log Info"
+    id: uart_log_info
+    internal: true
+    update_interval: never
+
 text:
   - platform: template
     name: "UART Befehl"
