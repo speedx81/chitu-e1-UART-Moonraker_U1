@@ -426,9 +426,8 @@ Grundsätzlich empfiehlt es sich ein zusätzliches Gäste u. IOT-Netz zu haben. 
 
 ![Fritzbox](images/fritz.png) 
 
-# ToDo maybay later...
-## Englische Version testen
-
+# ToDo maybe later...
+## Langzeittest  / Wechselwirkungen
 ## Projektdokumentation
 Die automatische Projektdokumentation "Chitu_E1_Projektdokumentation.odt" hier einpflegen
 
