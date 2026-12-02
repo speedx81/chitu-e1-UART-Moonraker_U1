@@ -22,7 +22,7 @@ Dieses Repository dient ausschließlich der Dokumentation meines eigenen Vorgehe
 
 - Lebensgefahr 230 V: Im Inneren des Geräts liegen netzspannungsführende Komponenten mit 230 V frei. Arbeiten an diesen Bauteilen sind lebensgefährlich und dürfen in Deutschland ausschließlich durch ausgebildete Elektrofachkräfte durchgeführt werden.
 
-- Sach- und Personenschäden: Es besteht ein reales Restrisiko. Da das Projekt erst vor Kurzem abgeschlossen wurde, lassen sich unentdeckte Softwarefehler oder kritische Wechselwirkungen im Dauerbetrieb nicht ausschließen. Direkte oder indirekte Schäden an Gerät, Wohnung / Haus sowie indirekte Gefahr für Leib und Leben sind möglich.
+- Sach- und Personenschäden: Es besteht ein reales Restrisiko. Da das Projekt erst vor Kurzem abgeschlossen wurde, lassen sich unentdeckte Softwarefehler oder kritische Wechselwirkungen im Dauerbetrieb nicht ausschließen. Direkte oder indirekte Schäden an Gerät, Wohnung / Haus sowie indirekte Gefahr für Leib und Leben können zum derzeitigen Zeitpunkt, trotz aller sorgfallt nicht völlig ausgeschlossen werden.
 
 - Garantieverlust: Durch das Öffnen des Gehäuses und das Flashen modifizierter Firmware erlöschen jegliche gesetzliche Gewährleistungs- und Garantieansprüche.
 
