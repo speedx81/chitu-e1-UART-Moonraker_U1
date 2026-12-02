@@ -35,7 +35,7 @@ Sämtliche erwähnten Marken-, Firmen- und Produktnamen (insbesondere Chitu Syst
 
 Ausgangsbasis: Originaler Chitu-E1 mit **OEM-Firmware 1.2.0.**
 
-*Wer zunächst nach Herstelleranleitung auf Version 1.2.0 aktualisieren muss, sollte die Dateien chitu_initial_file_autorun und cbd_font_MULANG_LCD.bin unbedingt mitkopieren und nicht vergessen. Wer die Mod-Firmware geflasht hat, kann den Chitu-E1 jederzeit per USB wieder mit der originalen Firmware überschreiben. Die offizielle Hersteller-Firmware scheint eine* **Downgrade-Sperre** *zu besitzen. Ein Zurückflashen von Version 1.2.0 auf 1.1.8 – um beispielsweise sweidingers Firmware zu nutzen – funktionierte in meinen Versuchen nicht.*
+*Wenn zunächst nach Herstelleranleitung auf Version 1.2.0 aktualisiert werden muss, dann sollten die Dateien chitu_initial_file_autorun und cbd_font_MULANG_LCD.bin unbedingt mitkopiert und nicht vergessen werden. Die Mod-Firmware konnte ich bislang jederzeit per USB wieder mit der originalen Hersteller Firmware überschreiben. Die offizielle Hersteller-Firmware scheint eine* **Downgrade-Sperre** *zu besitzen. Ein Zurückflashen von Version 1.2.0 auf 1.1.8 – um beispielsweise sweidingers Firmware zu nutzen – funktionierte in meinen Versuchen nicht.*
 
 **Hardware**
 
